@@ -94,7 +94,13 @@ export class MeaningsService {
       );
     }
 
-    if (Object.keys(meaningField).length > 0) {
+    const keysInMeaning = [];
+    for (const [key, value] of Object.entries(meaningField)) {
+      if (value !== undefined) {
+        keysInMeaning.push(key);
+      }
+    }
+    if (keysInMeaning.length > 0) {
       await this.meaningRepository.update({ id }, meaningField);
     }
     return this.getOwnMeaning(id);
