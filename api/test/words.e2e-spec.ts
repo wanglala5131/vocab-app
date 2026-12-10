@@ -1,0 +1,175 @@
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { Repository } from 'typeorm';
+
+import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
+import { AppModule } from './../src/app.module.js';
+
+const createWordDto = { word: '雨', language: WordLanguage.Ja };
+
+const createFullWordDto = {
+  word: '霧',
+  language: WordLanguage.Ja,
+  meanings: [
+    { definition: 'mist' },
+    {
+      definition: 'fog',
+      isPinned: true,
+      examples: [
+        { sentence: '霧が出る' },
+        { sentence: '霧が晴れる', notes: '晴れる＝散去' },
+      ],
+    },
+  ],
+  links: [{ title: 'jisho', url: 'https://jisho.org/search/霧' }],
+};
+
+describe('wordsController (e2e)', () => {
+  let app: INestApplication<App>;
+  let wordRepository: Repository<Word>;
+
+  beforeEach(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+
+    wordRepository = moduleFixture.get(getRepositoryToken(Word));
+    await wordRepository.deleteAll();
+  });
+
+  it('/words (GET) success and return 200', async () => {
+    const res = await request(app.getHttpServer()).get('/words').expect(200);
+    expect(res.body).toBeInstanceOf(Array);
+  });
+
+  it('/words (POST) success and return 200', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    const data = res.body;
+    expect(data).toHaveProperty('id');
+    expect(data).toMatchObject(createWordDto);
+  });
+
+  it('/words (POST) without meanings and links: returns empty arrays', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    expect(res.body.meanings).toEqual([]);
+    expect(res.body.links).toEqual([]);
+  });
+
+  it('/words (POST) with meanings, examples and links: saves all, pinned meaning first', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send(createFullWordDto)
+      .expect(201);
+    const data = res.body;
+
+    expect(data.meanings).toHaveLength(2);
+    expect(data.meanings[0]).toMatchObject({
+      definition: 'fog',
+      isPinned: true,
+    });
+    expect(data.meanings[1]).toMatchObject({
+      definition: 'mist',
+      isPinned: false,
+      examples: [],
+    });
+
+    expect(
+      data.meanings[0].examples.map((e: { sentence: string }) => e.sentence),
+    ).toEqual(['霧が出る', '霧が晴れる']);
+
+    expect(data.links).toMatchObject(createFullWordDto.links);
+
+    const resGet = await request(app.getHttpServer())
+      .get(`/words/${data.id}`)
+      .expect(200);
+    expect(resGet.body).toEqual(data);
+  });
+
+  it('/words (POST) failure and return error: nested data wrong format', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({
+        ...createFullWordDto,
+        meanings: [{ definition: 'fog', examples: [{ sentence: '' }] }],
+      })
+      .expect(400);
+
+    const res = await request(app.getHttpServer()).get('/words').expect(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('/words (POST) failure and return error: language wrong format', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雨', language: 'fr' })
+      .expect(400);
+  });
+
+  it('/words (POST) failure and return error: id wrong format', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雨', language: WordLanguage.Ja, id: 999 })
+      .expect(400);
+  });
+
+  it('/words/:id (GET) success and return 200', async () => {
+    const resPost = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    const data = resPost.body;
+    const res = await request(app.getHttpServer())
+      .get(`/words/${data.id}`)
+      .expect(200);
+    expect(res.body).toEqual(data);
+  });
+
+  it('/words/:id  (GET) failure and return error: id is string', async () => {
+    await request(app.getHttpServer()).get(`/words/abc`).expect(400);
+  });
+
+  it('/words/:id  (GET) failure and return error: id is not existed', async () => {
+    await request(app.getHttpServer()).get(`/words/9999999999999`).expect(404);
+  });
+
+  it('/words/:id (DELETE) success and deleted item is not existed', async () => {
+    const resPost = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    const data = resPost.body;
+    const res = await request(app.getHttpServer())
+      .get(`/words/${data.id}`)
+      .expect(200);
+    expect(res.body).toEqual(data);
+    await request(app.getHttpServer()).delete(`/words/${data.id}`).expect(204);
+    await request(app.getHttpServer()).get(`/words/${data.id}`).expect(404);
+  });
+
+  it('/words/:id  (DELETE) failure and return error: id is string', async () => {
+    await request(app.getHttpServer()).delete(`/words/abc`).expect(400);
+  });
+
+  it('/words/:id  (DELETE) failure and return error: id is not existed', async () => {
+    await request(app.getHttpServer())
+      .delete(`/words/9999999999999`)
+      .expect(404);
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+});

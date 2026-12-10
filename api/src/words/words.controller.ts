@@ -1,0 +1,37 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+} from '@nestjs/common';
+
+import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
+import { CreateWordDto } from './dto/create-word.dto.js';
+import { WordsService } from './words.service.js';
+
+@Controller('words')
+export class WordsController {
+  constructor(private readonly wordsService: WordsService) {}
+
+  @Get()
+  getWords() {
+    return this.wordsService.getWords();
+  }
+  @Post()
+  createWord(@Body() word: CreateWordDto) {
+    return this.wordsService.createWord(word);
+  }
+  @Get(':id')
+  getWord(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
+    return this.wordsService.getWord(id);
+  }
+  @Delete(':id')
+  @HttpCode(204)
+  deleteWord(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
+    return this.wordsService.deleteWord(id);
+  }
+}

@@ -1,0 +1,140 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+
+export enum WordLanguage {
+  En = 'en',
+  Ja = 'ja',
+}
+
+export enum JlptLevel {
+  N1 = 'N1',
+  N2 = 'N2',
+  N3 = 'N3',
+  N4 = 'N4',
+  N5 = 'N5',
+}
+
+@Entity('words')
+export class Word {
+  @PrimaryGeneratedColumn({ type: 'integer' })
+  id: number;
+
+  @Column({ type: 'varchar' })
+  word: string;
+
+  @Column({ type: 'varchar' })
+  language: WordLanguage;
+
+  @Column({ type: 'varchar', nullable: true })
+  phonetic: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  reading: string | null;
+
+  @Column({ name: 'pitch_accent', type: 'integer', nullable: true })
+  pitchAccent: number | null;
+
+  @Column({
+    name: 'jlpt_level',
+    type: 'varchar',
+    nullable: true,
+  })
+  jlptLevel: JlptLevel | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  conjugation: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  notes: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  createdAt: Date;
+
+  @Column({ name: 'user_id', type: 'integer' })
+  userId: number;
+
+  @OneToMany(() => Link, (link) => link.word)
+  links: Link[];
+
+  @OneToMany(() => Meaning, (meaning) => meaning.word)
+  meanings: Meaning[];
+}
+
+@Entity('meanings')
+export class Meaning {
+  @PrimaryGeneratedColumn({ type: 'integer' })
+  id: number;
+
+  @ManyToOne(() => Word, (word) => word.meanings)
+  @JoinColumn({ name: 'word_id' })
+  word: Word;
+
+  @Column({ name: 'part_of_speech', type: 'varchar', nullable: true })
+  partOfSpeech: string | null;
+
+  @Column({ type: 'text' })
+  definition: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  translation: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  synonyms: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  antonyms: string | null;
+
+  @Column({ name: 'is_pinned', type: 'boolean' })
+  isPinned: boolean;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  createdAt: Date;
+
+  @OneToMany(() => Example, (example) => example.meaning)
+  examples: Example[];
+}
+
+@Entity('examples')
+export class Example {
+  @PrimaryGeneratedColumn({ type: 'integer' })
+  id: number;
+
+  @ManyToOne(() => Meaning, (meaning) => meaning.examples)
+  @JoinColumn({ name: 'meaning_id' })
+  meaning: Meaning;
+
+  @Column({ type: 'text' })
+  sentence: string;
+
+  @Column({ type: 'text', nullable: true })
+  notes: string | null;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  createdAt: Date;
+}
+
+@Entity('links')
+export class Link {
+  @PrimaryGeneratedColumn({ type: 'integer' })
+  id: number;
+
+  @ManyToOne(() => Word, (word) => word.links)
+  @JoinColumn({ name: 'word_id' })
+  word: Word;
+
+  @Column({ type: 'text' })
+  title: string;
+
+  @Column({ type: 'text' })
+  url: string;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  createdAt: Date;
+}

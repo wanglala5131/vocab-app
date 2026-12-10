@@ -1,0 +1,89 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+
+import { CURRENT_USER_ID } from '../common/constants.js';
+import { MeaningsService } from '../meanings/meanings.service.js';
+import { CreateWordDto } from './dto/create-word.dto.js';
+import { Link, Word } from './entities/word.entity.js';
+
+@Injectable()
+export class WordsService {
+  constructor(
+    @InjectRepository(Word)
+    private wordRepository: Repository<Word>,
+    private dataSource: DataSource,
+    private meaningsService: MeaningsService,
+  ) {}
+
+  async getWords(): Promise<Word[]> {
+    return await this.wordRepository.find({
+      where: { userId: CURRENT_USER_ID },
+    });
+  }
+  async createWord(word: CreateWordDto): Promise<Word> {
+    try {
+      const id = await this.dataSource.transaction(async (manager) => {
+        const { meanings = [], links = [], ...wordFields } = word;
+        const savedWord = await manager.save(Word, {
+          ...wordFields,
+          userId: CURRENT_USER_ID,
+        });
+
+        for (const meaning of meanings) {
+          await this.meaningsService.addMeaning(manager, meaning, savedWord);
+        }
+
+        for (const link of links) {
+          await manager.save(Link, { ...link, word: savedWord });
+        }
+        return savedWord.id;
+      });
+
+      return await this.getWord(id);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        error.driverError?.code === '23505'
+      ) {
+        throw new ConflictException('This word already exists');
+      } else {
+        throw error;
+      }
+    }
+  }
+  async getWord(id: number): Promise<Word> {
+    const data = await this.wordRepository.findOne({
+      where: { id, userId: CURRENT_USER_ID },
+      relations: {
+        meanings: {
+          examples: true,
+        },
+        links: true,
+      },
+      order: {
+        meanings: {
+          isPinned: 'DESC',
+          createdAt: 'ASC',
+          id: 'ASC',
+          examples: { createdAt: 'ASC', id: 'ASC' },
+        },
+        links: { createdAt: 'ASC', id: 'ASC' },
+      },
+    });
+    if (!data) {
+      throw new NotFoundException('Word not found');
+    }
+    return data;
+  }
+  async deleteWord(id: number) {
+    await this.getWord(id);
+    await this.wordRepository.delete({ id, userId: CURRENT_USER_ID });
+    return;
+  }
+}

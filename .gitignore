@@ -1,0 +1,15 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Secrets (database passwords etc.)
+.env
+.env.*
+
+# Dictionary data: check the license before committing
+accents.txt
+
+# OS / editor
+.DS_Store
