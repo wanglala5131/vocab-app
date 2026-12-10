@@ -3,8 +3,6 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { Like } from 'typeorm';
-
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ExamplesModule } from './examples/examples.module.js';

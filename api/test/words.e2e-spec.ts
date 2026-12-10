@@ -169,6 +169,83 @@ describe('wordsController (e2e)', () => {
       .expect(404);
   });
 
+  // PATCH /words/:id
+
+  it('/words/:id (PATCH) success: updates only the fields sent (notes changes, word stays)', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    const word = res.body;
+
+    const notes = 'notes';
+    expect(word.notes).toBeNull();
+    const wordResAfterPatch = await request(app.getHttpServer())
+      .patch(`/words/${word.id}`)
+      .send({ notes })
+      .expect(200);
+    const wordAfterPatch = wordResAfterPatch.body;
+    expect(wordAfterPatch.word).toBe(createWordDto.word);
+    expect(wordAfterPatch.notes).toBe(notes);
+  });
+
+  it('/words/:id (PATCH) success: empty body returns the word unchanged', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send(createWordDto)
+      .expect(201);
+    const word = res.body;
+
+    const wordResAfterPatch = await request(app.getHttpServer())
+      .patch(`/words/${word.id}`)
+      .send({})
+      .expect(200);
+    const wordAfterPatch = wordResAfterPatch.body;
+    expect(wordAfterPatch).toEqual(word);
+  });
+
+  it('/words/:id (PATCH) failure: changing to a word this user already has returns 409, and the word is not changed', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雨', language: WordLanguage.Ja })
+      .expect(201);
+    const wordRes = await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雪', language: WordLanguage.Ja })
+      .expect(201);
+    const word = wordRes.body;
+
+    await request(app.getHttpServer())
+      .patch(`/words/${word.id}`)
+      .send({ word: '雨' })
+      .expect(409);
+    const wordResAfterPatch = await request(app.getHttpServer())
+      .get(`/words/${word.id}`)
+      .expect(200);
+    const wordAfterPatch = wordResAfterPatch.body;
+    expect(wordAfterPatch.word).toBe('雪');
+  });
+
+  it('/words/:id (PATCH) failure: word does not exist returns 404', async () => {
+    await request(app.getHttpServer())
+      .patch('/words/9999')
+      .send({ word: '雨' })
+      .expect(404);
+  });
+
+  it('/words/:id (PATCH) failure: body with meanings returns 400 (meanings have their own API)', async () => {
+    const wordRes = await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雪', language: WordLanguage.Ja })
+      .expect(201);
+    const word = wordRes.body;
+
+    await request(app.getHttpServer())
+      .patch(`/words/${word.id}`)
+      .send({ meanings: [{ definition: 'fog' }] })
+      .expect(400);
+  });
+
   afterEach(async () => {
     await app.close();
   });

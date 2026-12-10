@@ -6,11 +6,13 @@ import {
   HttpCode,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
 } from '@nestjs/common';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
+import { UpdateWordDto } from './dto/update-word.dto.js';
 import { WordsService } from './words.service.js';
 
 @Controller('words')
@@ -28,6 +30,13 @@ export class WordsController {
   @Get(':id')
   getWord(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
     return this.wordsService.getWord(id);
+  }
+  @Patch(':id')
+  updateWord(
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() word: UpdateWordDto,
+  ) {
+    return this.wordsService.updateWord(id, word);
   }
   @Delete(':id')
   @HttpCode(204)

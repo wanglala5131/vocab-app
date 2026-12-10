@@ -5,11 +5,13 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 
 import { CURRENT_USER_ID } from '../common/constants.js';
+import { isUniqueViolation } from '../common/database-errors.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
+import { UpdateWordDto } from './dto/update-word.dto.js';
 import { Link, Word } from './entities/word.entity.js';
 
 @Injectable()
@@ -47,10 +49,7 @@ export class WordsService {
 
       return await this.getWord(id);
     } catch (error) {
-      if (
-        error instanceof QueryFailedError &&
-        error.driverError?.code === '23505'
-      ) {
+      if (isUniqueViolation(error)) {
         throw new ConflictException('This word already exists');
       } else {
         throw error;
@@ -80,6 +79,29 @@ export class WordsService {
       throw new NotFoundException('Word not found');
     }
     return data;
+  }
+  async updateWord(id: number, wordFields: UpdateWordDto): Promise<Word> {
+    await this.getWord(id);
+
+    // Fields that were not sent can still be keys with the value undefined.
+    const hasValues = Object.values(wordFields).some(
+      (value) => value !== undefined,
+    );
+    if (hasValues) {
+      try {
+        await this.wordRepository.update(
+          { id, userId: CURRENT_USER_ID },
+          wordFields,
+        );
+      } catch (error) {
+        if (isUniqueViolation(error)) {
+          throw new ConflictException('This word already exists');
+        } else {
+          throw error;
+        }
+      }
+    }
+    return await this.getWord(id);
   }
   async deleteWord(id: number) {
     await this.getWord(id);
