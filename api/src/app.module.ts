@@ -7,6 +7,7 @@ import { Like } from 'typeorm';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { ExamplesModule } from './examples/examples.module.js';
 import { MeaningsModule } from './meanings/meanings.module.js';
 import { Example, Link, Meaning, Word } from './words/entities/word.entity.js';
 import { WordsModule } from './words/words.module.js';
@@ -32,6 +33,7 @@ import { WordsModule } from './words/words.module.js';
       envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
     }),
     MeaningsModule,
+    ExamplesModule,
   ],
   controllers: [AppController],
   providers: [
