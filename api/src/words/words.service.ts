@@ -12,7 +12,7 @@ import { isUniqueViolation } from '../common/database-errors.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
-import { Link, Word } from './entities/word.entity.js';
+import { Link, Word, WordLanguage } from './entities/word.entity.js';
 
 @Injectable()
 export class WordsService {
@@ -23,9 +23,10 @@ export class WordsService {
     private meaningsService: MeaningsService,
   ) {}
 
-  async getWords(): Promise<Word[]> {
+  async getWords(language?: WordLanguage): Promise<Word[]> {
+    const lang = language ? { language } : {};
     return await this.wordRepository.find({
-      where: { userId: CURRENT_USER_ID },
+      where: { userId: CURRENT_USER_ID, ...lang },
     });
   }
   async createWord(word: CreateWordDto): Promise<Word> {

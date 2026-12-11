@@ -10,6 +10,7 @@ import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 
 const createWordDto = { word: '雨', language: WordLanguage.Ja };
+const createWordEnDto = { word: 'rain', language: WordLanguage.En };
 
 const createFullWordDto = {
   word: '霧',
@@ -47,6 +48,51 @@ describe('wordsController (e2e)', () => {
   it('/words (GET) success and return 200', async () => {
     const res = await request(app.getHttpServer()).get('/words').expect(200);
     expect(res.body).toBeInstanceOf(Array);
+  });
+
+  describe('/words?language= (GET) filter by language', () => {
+    beforeEach(async () => {
+      await request(app.getHttpServer())
+        .post('/words')
+        .send(createWordDto)
+        .expect(201);
+      await request(app.getHttpServer())
+        .post('/words')
+        .send(createWordEnDto)
+        .expect(201);
+    });
+
+    it('language=ja: returns only Japanese words', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/words?language=${WordLanguage.Ja}`)
+        .expect(200);
+      const languages = res.body.map((item: Word) => item.language);
+      expect(languages).toEqual([WordLanguage.Ja]);
+    });
+
+    it('language=en: returns only English words', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/words?language=${WordLanguage.En}`)
+        .expect(200);
+
+      const languages = res.body.map((item: Word) => item.language);
+      expect(languages).toEqual([WordLanguage.En]);
+    });
+
+    it('no language: returns words of every language', async () => {
+      const res = await request(app.getHttpServer()).get('/words').expect(200);
+      const languages = res.body.map((item: Word) => item.language);
+      expect(languages).toContain(WordLanguage.Ja);
+      expect(languages).toContain(WordLanguage.En);
+    });
+
+    it('language=fr: returns 400', async () => {
+      await request(app.getHttpServer()).get('/words?language=fr').expect(400);
+    });
+
+    it('unknown query field: returns 400', async () => {
+      await request(app.getHttpServer()).get('/words?lang=fr').expect(400);
+    });
   });
 
   it('/words (POST) success and return 200', async () => {

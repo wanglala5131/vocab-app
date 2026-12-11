@@ -8,10 +8,12 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
+import { GetWordsDto } from './dto/get-words.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
 import { WordsService } from './words.service.js';
 
@@ -20,8 +22,8 @@ export class WordsController {
   constructor(private readonly wordsService: WordsService) {}
 
   @Get()
-  getWords() {
-    return this.wordsService.getWords();
+  getWords(@Query() query: GetWordsDto) {
+    return this.wordsService.getWords(query.language);
   }
   @Post()
   createWord(@Body() word: CreateWordDto) {
