@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 
 import { CreateMeaningDto } from '../../meanings/dto/create-meaning.dto.js';
-import { JlptLevel, WordLanguage } from '../entities/word.entity.js';
+import { JlptLevel, WordLanguage, WordType } from '../entities/word.entity.js';
 
 export class CreateWordDto {
   @IsString()
@@ -19,6 +19,11 @@ export class CreateWordDto {
 
   @IsEnum(WordLanguage)
   language: WordLanguage;
+
+  /** 類型：word 單字、phrase 片語、grammar 文法。不帶就是 word */
+  @IsEnum(WordType)
+  @IsOptional()
+  type?: WordType;
 
   /** 英文：音標，例如 /rʌn/ */
   @IsString()

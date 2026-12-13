@@ -6,7 +6,11 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
-import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
+import {
+  Word,
+  WordLanguage,
+  WordType,
+} from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 
 const createWordDto = { word: '雨', language: WordLanguage.Ja };
@@ -162,6 +166,49 @@ describe('wordsController (e2e)', () => {
       .post('/words')
       .send({ word: '雨', language: 'fr' })
       .expect(400);
+  });
+
+  describe('type', () => {
+    it('POST without type: saved as word', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/words')
+        .send(createWordDto)
+        .expect(201);
+      expect(res.body.type).toBe(WordType.Word);
+    });
+
+    it('POST with type grammar: saved as grammar', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: '〜てしまう',
+          language: WordLanguage.Ja,
+          type: WordType.Grammar,
+        })
+        .expect(201);
+      expect(res.body.type).toBe(WordType.Grammar);
+    });
+
+    it('POST with an unknown type: returns 400', async () => {
+      await request(app.getHttpServer())
+        .post('/words')
+        .send({ ...createWordDto, type: 'noun' })
+        .expect(400);
+    });
+
+    it('PATCH type: changes only the type', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/words')
+        .send(createWordDto)
+        .expect(201);
+
+      const patched = await request(app.getHttpServer())
+        .patch(`/words/${res.body.id}`)
+        .send({ type: WordType.Phrase })
+        .expect(200);
+      expect(patched.body.type).toBe(WordType.Phrase);
+      expect(patched.body.word).toBe(createWordDto.word);
+    });
   });
 
   it('/words (POST) failure and return error: id wrong format', async () => {

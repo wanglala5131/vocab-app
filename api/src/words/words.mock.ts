@@ -1,10 +1,11 @@
-import { Word, WordLanguage } from './entities/word.entity.js';
+import { Word, WordLanguage, WordType } from './entities/word.entity.js';
 
 export const mockWords: Word[] = [
   {
     id: 1,
     word: '雨',
     language: WordLanguage.Ja,
+    type: WordType.Word,
     phonetic: null,
     reading: 'あめ',
     pitchAccent: 1,
@@ -20,6 +21,7 @@ export const mockWords: Word[] = [
     id: 2,
     word: 'rain',
     language: WordLanguage.En,
+    type: WordType.Word,
     phonetic: '/reɪn/',
     reading: null,
     pitchAccent: null,

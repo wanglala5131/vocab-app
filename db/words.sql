@@ -2,6 +2,7 @@ CREATE TABLE words (
   id INT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
   word VARCHAR(255) NOT NULL CHECK(word <> '') ,
   language VARCHAR(255) NOT NULL CHECK (language IN ('en','ja')),
+  type VARCHAR(255) NOT NULL CHECK (type IN ('word','phrase','grammar')) DEFAULT 'word',
   phonetic VARCHAR(255),
   reading VARCHAR(255),
   pitch_accent INT,
@@ -23,3 +24,5 @@ CREATE TABLE words (
 -- ALTER TABLE words ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
 -- SELECT * FROM words ORDER BY created_at DESC, id DESC;
+
+-- ALTER TABLE words ADD COLUMN type VARCHAR(255) NOT NULL CHECK (type IN ('word','phrase','grammar')) DEFAULT 'word';

@@ -13,6 +13,12 @@ export enum WordLanguage {
   Ja = 'ja',
 }
 
+export enum WordType {
+  Word = 'word',
+  Phrase = 'phrase',
+  Grammar = 'grammar',
+}
+
 export enum JlptLevel {
   N1 = 'N1',
   N2 = 'N2',
@@ -31,6 +37,9 @@ export class Word {
 
   @Column({ type: 'varchar' })
   language: WordLanguage;
+
+  @Column({ type: 'varchar', default: WordType.Word })
+  type: WordType;
 
   @Column({ type: 'varchar', nullable: true })
   phonetic: string | null;
