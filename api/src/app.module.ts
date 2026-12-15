@@ -43,6 +43,7 @@ import { WordsModule } from './words/words.module.js';
       useValue: new ValidationPipe({
         whitelist: true,
         forbidNonWhitelisted: true,
+        transform: true,
       }),
     },
   ],

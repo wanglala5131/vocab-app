@@ -109,4 +109,15 @@ export class WordsService {
     await this.wordRepository.delete({ id, userId: CURRENT_USER_ID });
     return;
   }
+  async getRandomWords(language: WordLanguage, count: number): Promise<Word[]> {
+    return await this.wordRepository
+      .createQueryBuilder('words')
+      .where('words.userId = :userId', {
+        userId: CURRENT_USER_ID,
+      })
+      .andWhere('words.language = :language', { language })
+      .orderBy('RANDOM()')
+      .limit(count)
+      .getMany();
+  }
 }

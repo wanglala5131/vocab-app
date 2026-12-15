@@ -99,6 +99,86 @@ describe('wordsController (e2e)', () => {
     });
   });
 
+  describe('/words/random (GET)', () => {
+    const jaWords = [
+      '一',
+      '二',
+      '三',
+      '四',
+      '五',
+      '六',
+      '七',
+      '八',
+      '九',
+      '十',
+    ];
+
+    beforeEach(async () => {
+      for (const word of jaWords) {
+        await request(app.getHttpServer())
+          .post('/words')
+          .send({ word, language: WordLanguage.Ja })
+          .expect(201);
+      }
+      await request(app.getHttpServer())
+        .post('/words')
+        .send(createWordEnDto)
+        .expect(201);
+    });
+
+    it('no count: returns 5 words', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/words/random?language=${WordLanguage.Ja}`)
+        .expect(200);
+      expect(res.body).toHaveLength(5);
+    });
+
+    it('count=3: returns 3 different words, all in that language', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/words/random?language=${WordLanguage.Ja}&count=3`)
+        .expect(200);
+      const words = res.body.map((item: Word) => item.word);
+      expect(words).toHaveLength(3);
+      expect(new Set(words).size).toBe(3);
+      for (const word of words) {
+        expect(jaWords).toContain(word);
+      }
+    });
+
+    it('fewer words than count: returns all of them', async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/words/random?language=${WordLanguage.En}&count=5`)
+        .expect(200);
+      const words = res.body.map((item: Word) => item.word);
+      expect(words).toEqual([createWordEnDto.word]);
+    });
+
+    it('order changes between requests', async () => {
+      // 10 個字全部抽出來，跑 5 次。真的是隨機的話，5 次順序全部一樣的機率
+      // 是 (1/10!)^4，幾乎不可能。所以只要出現 2 種以上的順序就算通過
+      const orders = new Set<string>();
+      for (let i = 0; i < 5; i++) {
+        const res = await request(app.getHttpServer())
+          .get(`/words/random?language=${WordLanguage.Ja}&count=10`)
+          .expect(200);
+        orders.add(res.body.map((item: Word) => item.word).join(','));
+      }
+      expect(orders.size).toBeGreaterThan(1);
+    });
+
+    it.each([
+      ['no language', ''],
+      ['count=0', `language=${WordLanguage.Ja}&count=0`],
+      ['count=51', `language=${WordLanguage.Ja}&count=51`],
+      ['count=abc', `language=${WordLanguage.Ja}&count=abc`],
+      ['count=2.5', `language=${WordLanguage.Ja}&count=2.5`],
+    ])('%s: returns 400', async (_, query) => {
+      await request(app.getHttpServer())
+        .get(`/words/random?${query}`)
+        .expect(400);
+    });
+  });
+
   it('/words (POST) success and return 200', async () => {
     const res = await request(app.getHttpServer())
       .post('/words')

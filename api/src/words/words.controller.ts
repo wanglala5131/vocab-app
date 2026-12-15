@@ -14,6 +14,7 @@ import { ApiConflictResponse, ApiNotFoundResponse } from '@nestjs/swagger';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
+import { GetRandomWordsDto } from './dto/get-random-words.dto.js';
 import { GetWordsDto } from './dto/get-words.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
 import { WordsService } from './words.service.js';
@@ -40,6 +41,16 @@ export class WordsController {
   @ApiConflictResponse({ description: '同一個語言已經有這個字' })
   createWord(@Body() word: CreateWordDto) {
     return this.wordsService.createWord(word);
+  }
+  /**
+   * 隨機抽單字
+   *
+   * @remarks 給單字卡用。從一個語言隨機抽 count 個，抽到哪些字、什麼順序都是隨機的。只回單字本身的欄位，跟 GET /words 一樣
+   */
+  @Get('/random')
+  getRandomWords(@Query() query: GetRandomWordsDto) {
+    const { language, count } = query;
+    return this.wordsService.getRandomWords(language, count);
   }
   /**
    * 查看一個單字
