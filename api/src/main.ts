@@ -16,6 +16,10 @@ async function bootstrap() {
 
   SwaggerModule.setup('api', app, documentFactory);
 
+  app.enableCors({
+    origin: ['http://localhost:4200'],
+  });
+
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
