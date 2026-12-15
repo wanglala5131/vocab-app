@@ -9,9 +9,10 @@ html {
   height: 100%;
   @include mat.theme(
     (
+      // 暫定：紫＋玫瑰，活潑但不刺眼。功能做得差不多時再決定
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$violet-palette,
+        tertiary: mat.$rose-palette,
       ),
       typography: Roboto,
       density: 0,

@@ -1,0 +1,91 @@
+// 對應後端 API 回傳的 JSON（api/src/words/entities/word.entity.ts）
+// 後端用 enum，這裡用字串的聯集型別：JSON 傳過來本來就是字串，前端不需要 enum 物件
+
+export type Language = 'en' | 'ja';
+export type WordType = 'word' | 'phrase' | 'grammar';
+export type JlptLevel = 'N1' | 'N2' | 'N3' | 'N4' | 'N5';
+
+/** GET /words、GET /words/random 的每一筆：只有單字本身的欄位 */
+export interface Word {
+  id: number;
+  word: string;
+  language: Language;
+  type: WordType;
+  phonetic: string | null;
+  reading: string | null;
+  pitchAccent: number | null;
+  jlptLevel: JlptLevel | null;
+  conjugation: string | null;
+  notes: string | null;
+  /** JSON 沒有 Date 型別，傳過來是 ISO 字串，例如 2026-12-15T13:00:00.000Z */
+  createdAt: string;
+  userId: number;
+}
+
+/** GET /words/:id：多了意思（置頂的在前面）和連結 */
+export interface WordDetail extends Word {
+  meanings: Meaning[];
+  links: Link[];
+}
+
+export interface Meaning {
+  id: number;
+  partOfSpeech: string | null;
+  definition: string;
+  translation: string | null;
+  synonyms: string | null;
+  antonyms: string | null;
+  isPinned: boolean;
+  createdAt: string;
+  examples: Example[];
+}
+
+export interface Example {
+  id: number;
+  sentence: string;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface Link {
+  id: number;
+  title: string;
+  url: string;
+  createdAt: string;
+}
+
+/** POST /words 的 body。id、createdAt、userId 由後端決定，不能送 */
+export interface CreateWordRequest {
+  word: string;
+  language: Language;
+  type?: WordType;
+  phonetic?: string;
+  reading?: string;
+  pitchAccent?: number;
+  jlptLevel?: JlptLevel;
+  conjugation?: string;
+  notes?: string;
+  meanings?: CreateMeaningRequest[];
+  links?: CreateLinkRequest[];
+}
+
+export interface CreateMeaningRequest {
+  definition: string;
+  partOfSpeech?: string;
+  translation?: string;
+  synonyms?: string;
+  antonyms?: string;
+  /** 設成 true 時 examples 至少要一句，不然後端回 400 */
+  isPinned?: boolean;
+  examples?: CreateExampleRequest[];
+}
+
+export interface CreateExampleRequest {
+  sentence: string;
+  notes?: string;
+}
+
+export interface CreateLinkRequest {
+  title: string;
+  url: string;
+}

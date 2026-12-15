@@ -1,5 +1,15 @@
 <mat-toolbar>
   <span>{{ title }}</span>
+  <span class="spacer"></span>
+  <mat-button-toggle-group
+    aria-label="語言"
+    hideSingleSelectionIndicator
+    [value]="language.current()"
+    (change)="language.set($event.value)"
+  >
+    <mat-button-toggle value="ja">日文</mat-button-toggle>
+    <mat-button-toggle value="en">英文</mat-button-toggle>
+  </mat-button-toggle-group>
 </mat-toolbar>
 
 <main>
