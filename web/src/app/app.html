@@ -1,15 +1,18 @@
 <mat-toolbar>
   <a class="title" routerLink="/words">{{ title }}</a>
   <span class="spacer"></span>
-  <mat-button-toggle-group
-    aria-label="語言"
-    hideSingleSelectionIndicator
-    [value]="language.current()"
-    (change)="language.set($event.value)"
-  >
-    <mat-button-toggle value="ja">日文</mat-button-toggle>
-    <mat-button-toggle value="en">英文</mat-button-toggle>
-  </mat-button-toggle-group>
+  <!-- 新增單字頁不顯示（路由的 data.lockLanguage），語言看標題就知道 -->
+  @if (!languageLocked()) {
+    <mat-button-toggle-group
+      aria-label="語言"
+      hideSingleSelectionIndicator
+      [value]="language.current()"
+      (change)="language.set($event.value)"
+    >
+      <mat-button-toggle value="ja">日文</mat-button-toggle>
+      <mat-button-toggle value="en">英文</mat-button-toggle>
+    </mat-button-toggle-group>
+  }
 </mat-toolbar>
 
 <main>

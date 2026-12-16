@@ -1,5 +1,6 @@
 // Angular Material 主題設定。顏色由 _theme-colors.scss 提供：
 // `ng generate @angular/material:theme-color` 用下面的顏色產生的，要換顏色就重新產生
+@use 'sass:string';
 @use '@angular/material' as mat;
 @use './theme-colors' as theme;
 
@@ -40,10 +41,18 @@ html {
   @include mat.theme-overrides(
     (
       surface: #f7f5f0,
-      body-medium: unquote('400 1rem / 1.6rem var(--mat-sys-body-medium-font)'),
+      // 下拉選單、選單的底色（surface-container 系列）和選中的底色（secondary-container）
+      // 產生出來偏黃，改成接近白色、只帶一點暖色
+      surface-container-lowest: #ffffff,
+      surface-container-low: #fcfbf9,
+      surface-container: #fdfcfa,
+      surface-container-high: #f0ede8,
+      surface-container-highest: #e9e6e0,
+      secondary-container: #ece7e0,
+      body-medium: string.unquote('400 1rem / 1.6rem var(--mat-sys-body-medium-font)'),
       body-medium-size: 1rem,
       body-medium-line-height: 1.6rem,
-      body-small: unquote('400 0.875rem / 1.4rem var(--mat-sys-body-small-font)'),
+      body-small: string.unquote('400 0.875rem / 1.4rem var(--mat-sys-body-small-font)'),
       body-small-size: 0.875rem,
       body-small-line-height: 1.4rem,
     )
@@ -56,6 +65,21 @@ html {
       active-indicator-shape: 0,
       // 兩行（單字＋讀音）的高度預設 64px，改成置中後可以再矮一點
       list-item-two-line-container-height: 60px,
+    )
+  );
+
+  // 輸入框裡的提示文字（還沒填時的標籤、placeholder）淡一點，跟填進去的字分開。
+  // outline 是 Material 的「框線色」，比預設的 on-surface-variant 淡；滑過時顏色不變
+  @include mat.form-field-overrides(
+    (
+      outlined-label-text-color: var(--mat-sys-outline),
+      outlined-hover-label-text-color: var(--mat-sys-outline),
+      outlined-input-text-placeholder-color: var(--mat-sys-outline),
+    )
+  );
+  @include mat.select-overrides(
+    (
+      placeholder-text-color: var(--mat-sys-outline),
     )
   );
 

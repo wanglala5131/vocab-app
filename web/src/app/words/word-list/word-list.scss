@@ -1,3 +1,10 @@
+// 標題和「新增單字」按鈕排在同一行
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .error {
   color: var(--mat-sys-error);
 }

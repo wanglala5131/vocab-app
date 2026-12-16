@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { WordsApi } from '../words-api';
 /** 單字列表：只列出目前語言的字，切換語言就重新抓 */
 @Component({
   selector: 'app-word-list',
-  imports: [RouterLink, MatButtonModule, MatListModule, MatProgressBarModule],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatListModule, MatProgressBarModule],
   templateUrl: './word-list.html',
   styleUrl: './word-list.scss',
 })

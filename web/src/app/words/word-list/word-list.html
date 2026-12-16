@@ -1,4 +1,10 @@
-<h1>{{ language.current() === 'ja' ? '日文' : '英文' }}單字</h1>
+<div class="header">
+  <h1>{{ language.current() === 'ja' ? '日文' : '英文' }}單字</h1>
+  <a mat-flat-button routerLink="/words/new">
+    <mat-icon>add</mat-icon>
+    新增單字
+  </a>
+</div>
 
 <!-- 順序有意義：error 狀態下讀 value() 會丟錯，所以先檢查 error -->
 @if (words.error()) {

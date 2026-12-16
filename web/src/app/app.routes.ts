@@ -1,12 +1,27 @@
 import { Routes } from '@angular/router';
 
-import { WordDetailPage } from './words/word-detail/word-detail';
-import { WordListPage } from './words/word-list/word-list';
-
+// loadComponent：頁面用到才下載（lazy loading）。每個頁面打包成自己的檔案，
+// 第一次打開 app 只下載目前這一頁需要的程式。表單用到的 Material 元件很多，不放進第一次載入
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'words' },
-  { path: 'words', component: WordListPage, title: '單字列表' },
-  { path: 'words/:id', component: WordDetailPage, title: '查看單字' },
+  {
+    path: 'words',
+    loadComponent: () => import('./words/word-list/word-list').then((m) => m.WordListPage),
+    title: '單字列表',
+  },
+  // 要放在 words/:id 前面：路由由上往下比對，放後面的話 new 會被當成 id
+  {
+    path: 'words/new',
+    loadComponent: () => import('./words/word-form/word-form').then((m) => m.WordFormPage),
+    title: '新增單字',
+    // 填到一半切換語言，單字會被存成另一個語言，所以這一頁不顯示 toolbar 的語言切換
+    data: { lockLanguage: true },
+  },
+  {
+    path: 'words/:id',
+    loadComponent: () => import('./words/word-detail/word-detail').then((m) => m.WordDetailPage),
+    title: '查看單字',
+  },
   // 打錯的網址都回列表
   { path: '**', redirectTo: 'words' },
 ];

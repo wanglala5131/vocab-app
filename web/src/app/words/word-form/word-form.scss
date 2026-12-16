@@ -1,0 +1,82 @@
+@use '@angular/material' as mat;
+
+// 兩欄排列，長的欄位（.wide）佔滿一整行；手機上變一欄
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  // 同一行的欄位不要被拉成一樣高（例如旁邊有提示文字時）
+  align-items: start;
+  gap: 16px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+section {
+  margin-top: 32px;
+}
+
+// 「新增意思／例句／連結」按鈕跟上面的欄位隔開
+.add {
+  margin-top: 16px;
+}
+
+mat-card {
+  margin-bottom: 16px;
+}
+
+// 例句、連結：刪除按鈕在最右邊
+.example,
+.link {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.grow {
+  flex: 1;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
+// 例句：例句和筆記上下排，每一句之間多空一點
+.example {
+  margin-bottom: 16px;
+}
+
+.example-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--mat-sys-outline-variant);
+}
+
+// 例句的筆記：比較矮、字比較小、框線比較淡，看起來是例句的附屬
+.example-notes {
+  @include mat.form-field-density(-3);
+  @include mat.form-field-overrides(
+    (
+      container-text-size: 0.875rem,
+      outlined-label-text-size: 0.875rem,
+      outlined-outline-color: var(--mat-sys-outline-variant),
+    )
+  );
+}
