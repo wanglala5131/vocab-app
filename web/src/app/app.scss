@@ -40,3 +40,38 @@ nav {
     text-underline-offset: 6px;
   }
 }
+
+// 語言切換：兩個按鈕接在一起，外框圓角，選中的那個塗淺色底
+.language-switch {
+  display: flex;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 20px;
+  overflow: hidden;
+
+  button {
+    padding: 8px 14px;
+    border: none;
+    background: none;
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-label-large);
+    cursor: pointer;
+
+    & + button {
+      border-left: 1px solid var(--mat-sys-outline);
+    }
+
+    &:hover {
+      background: var(--mat-sys-surface-container-high);
+    }
+
+    &.selected {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: -2px;
+    }
+  }
+}

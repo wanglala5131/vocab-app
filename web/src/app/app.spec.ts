@@ -2,12 +2,15 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { LanguageStore } from './language';
 
 @Component({ template: '' })
 class EmptyPage {}
 
 describe('App', () => {
   beforeEach(async () => {
+    // 語言存在 localStorage，每個測試從預設的日文開始
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
       // 標題用了 routerLink，需要 Router
@@ -33,20 +36,30 @@ describe('App', () => {
     expect(compiled.querySelector('mat-toolbar')?.textContent).toContain('單字本');
   });
 
-  it('locks the language switch only on pages with data.lockLanguage', async () => {
+  it('switches language with the toolbar buttons', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const english = [...fixture.nativeElement.querySelectorAll('.language-switch button')].find(
+      (button: HTMLButtonElement) => button.textContent?.includes('英文'),
+    ) as HTMLButtonElement;
+
+    english.click();
+    await fixture.whenStable();
+    expect(TestBed.inject(LanguageStore).current()).toBe('en');
+    expect(english.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('hides the language switch only on pages with data.lockLanguage', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
-    const buttons = () =>
-      [
-        ...fixture.nativeElement.querySelectorAll('mat-button-toggle button'),
-      ] as HTMLButtonElement[];
+    const languageSwitch = () => fixture.nativeElement.querySelector('.language-switch');
 
     await router.navigateByUrl('/words/new');
     await fixture.whenStable();
-    expect(buttons().every((button) => button.disabled)).toBe(true);
+    expect(languageSwitch()).toBeNull();
 
     await router.navigateByUrl('/words');
     await fixture.whenStable();
-    expect(buttons().some((button) => button.disabled)).toBe(false);
+    expect(languageSwitch()).not.toBeNull();
   });
 });

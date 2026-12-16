@@ -20,6 +20,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
+import { formFieldDefaults } from '../../shared/form-field-defaults';
 import { LanguageStore } from '../../language';
 import { notBlank } from '../../shared/validators';
 import { PART_OF_SPEECH_OPTIONS, WORD_TYPE_LABELS } from '../word.constants';
@@ -71,6 +72,7 @@ function pinnedNeedsExample(group: AbstractControl): ValidationErrors | null {
     MatInputModule,
     MatSelectModule,
   ],
+  providers: [formFieldDefaults],
   templateUrl: './word-form.html',
   styleUrl: './word-form.scss',
 })

@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 
+import { formFieldDefaults } from '../shared/form-field-defaults';
 import { LanguageStore } from '../language';
 import { WordDetailDialog, WordDetailDialogData } from '../words/word-detail/word-detail-dialog';
 import { partOfSpeechLabel } from '../words/word.constants';
@@ -35,6 +36,7 @@ const DEFAULT_COUNT = 5;
     MatInputModule,
     MatProgressBarModule,
   ],
+  providers: [formFieldDefaults],
   templateUrl: './flashcards.html',
   styleUrl: './flashcards.scss',
   host: {

@@ -10,15 +10,19 @@
   <span class="spacer"></span>
   <!-- 新增單字頁不顯示（路由的 data.lockLanguage），語言看標題就知道 -->
   @if (!languageLocked()) {
-    <mat-button-toggle-group
-      aria-label="語言"
-      hideSingleSelectionIndicator
-      [value]="language.current()"
-      (change)="language.set($event.value)"
-    >
-      <mat-button-toggle value="ja">日文</mat-button-toggle>
-      <mat-button-toggle value="en">英文</mat-button-toggle>
-    </mat-button-toggle-group>
+    <!-- 用一般按鈕，不用 mat-button-toggle：它會把整個 @angular/forms 帶進第一次載入 -->
+    <div class="language-switch" role="group" aria-label="語言">
+      @for (option of languageOptions; track option.value) {
+        <button
+          type="button"
+          [class.selected]="language.current() === option.value"
+          [attr.aria-pressed]="language.current() === option.value"
+          (click)="language.set(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
   }
 </mat-toolbar>
 
