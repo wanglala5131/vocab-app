@@ -1,0 +1,35 @@
+<h1>{{ language.current() === 'ja' ? '日文' : '英文' }}單字</h1>
+
+<!-- 順序有意義：error 狀態下讀 value() 會丟錯，所以先檢查 error -->
+@if (words.error()) {
+  <p class="error">
+    @if (errorStatus() === 0) {
+      連不到伺服器，請確認後端有開。
+    } @else {
+      讀取失敗，請稍後再試。
+    }
+  </p>
+  <button mat-stroked-button (click)="words.reload()">再試一次</button>
+} @else if (words.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (words.value().length === 0) {
+  <p class="empty">還沒有單字。</p>
+} @else {
+  <mat-nav-list>
+    @for (word of words.value(); track word.id) {
+      <a mat-list-item [routerLink]="['/words', word.id]">
+        <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
+             文字前面的換行會變成一個空白，單字就會往右偏 -->
+        <span matListItemTitle>
+          <span>{{ word.word }}</span>
+          @if (word.type !== 'word') {
+            <span class="tag">{{ typeLabels[word.type] }}</span>
+          }
+        </span>
+        @if (word.reading ?? word.phonetic; as pronunciation) {
+          <span matListItemLine>{{ pronunciation }}</span>
+        }
+      </a>
+    }
+  </mat-nav-list>
+}

@@ -4,6 +4,22 @@
 export type Language = 'en' | 'ja';
 export type WordType = 'word' | 'phrase' | 'grammar';
 export type JlptLevel = 'N1' | 'N2' | 'N3' | 'N4' | 'N5';
+/** 英日合起來的詞性代碼，各語言能用哪些見 word.constants.ts 的 PART_OF_SPEECH_OPTIONS */
+export type PartOfSpeech =
+  | 'noun'
+  | 'verb'
+  | 'adjective'
+  | 'i-adjective'
+  | 'na-adjective'
+  | 'adverb'
+  | 'pronoun'
+  | 'preposition'
+  | 'particle'
+  | 'auxiliary-verb'
+  | 'conjunction'
+  | 'interjection'
+  | 'adnominal'
+  | 'other';
 
 /** GET /words、GET /words/random 的每一筆：只有單字本身的欄位 */
 export interface Word {
@@ -30,7 +46,7 @@ export interface WordDetail extends Word {
 
 export interface Meaning {
   id: number;
-  partOfSpeech: string | null;
+  partOfSpeech: PartOfSpeech | null;
   definition: string;
   translation: string | null;
   synonyms: string | null;
@@ -71,7 +87,7 @@ export interface CreateWordRequest {
 
 export interface CreateMeaningRequest {
   definition: string;
-  partOfSpeech?: string;
+  partOfSpeech?: PartOfSpeech;
   translation?: string;
   synonyms?: string;
   antonyms?: string;

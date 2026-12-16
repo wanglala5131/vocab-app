@@ -1,0 +1,113 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { environment } from '../../../environments/environment';
+import { WordDetail } from '../word.model';
+import { WordDetailPage } from './word-detail';
+
+const baseUrl = `${environment.apiUrl}/words`;
+
+const detail: WordDetail = {
+  id: 1,
+  word: '雨',
+  language: 'ja',
+  type: 'word',
+  phonetic: null,
+  reading: 'あめ',
+  pitchAccent: 1,
+  jlptLevel: 'N5',
+  conjugation: null,
+  notes: null,
+  createdAt: '2026-12-16T00:00:00.000Z',
+  userId: 1,
+  meanings: [
+    {
+      id: 10,
+      partOfSpeech: 'noun',
+      definition: 'rain',
+      translation: '雨',
+      synonyms: null,
+      antonyms: null,
+      isPinned: true,
+      createdAt: '2026-12-16T00:00:00.000Z',
+      examples: [
+        {
+          id: 100,
+          sentence: '雨が降っている。',
+          notes: null,
+          createdAt: '2026-12-16T00:00:00.000Z',
+        },
+      ],
+    },
+  ],
+  links: [
+    {
+      id: 5,
+      title: 'Weblio：雨',
+      url: 'https://www.weblio.jp/content/雨',
+      createdAt: '2026-12-16T00:00:00.000Z',
+    },
+  ],
+};
+
+describe('WordDetailPage', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  // 實際執行時 id 由路由放進來；測試裡自己設 input
+  function render(id: string) {
+    const fixture = TestBed.createComponent(WordDetailPage);
+    fixture.componentRef.setInput('id', id);
+    // 不能用 whenStable()：它會等 HTTP 請求回來，但請求要等測試 flush 才會回來 → 卡住
+    TestBed.tick();
+    return fixture;
+  }
+
+  it('shows the word, its meanings, examples and links', async () => {
+    const fixture = render('1');
+    http.expectOne(`${baseUrl}/1`).flush(detail);
+    await fixture.whenStable();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('あめ');
+    expect(text).toContain('[1]');
+    expect(text).toContain('rain');
+    expect(text).toContain('名詞');
+    expect(text).toContain('雨が降っている。');
+    expect(fixture.nativeElement.querySelector('mat-card.pinned')).not.toBeNull();
+    const link = fixture.nativeElement.querySelector('a[target="_blank"]');
+    expect(link.textContent).toContain('Weblio：雨');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('shows "not found" for 404, without a retry button', async () => {
+    const fixture = render('999');
+    http.expectOne(`${baseUrl}/999`).flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('找不到這個單字');
+    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+  });
+
+  it('loads again when the id changes', async () => {
+    const fixture = render('1');
+    http.expectOne(`${baseUrl}/1`).flush(detail);
+
+    fixture.componentRef.setInput('id', '2');
+    TestBed.tick();
+    http.expectOne(`${baseUrl}/2`).flush({ ...detail, id: 2, word: '飴' });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('飴');
+  });
+});

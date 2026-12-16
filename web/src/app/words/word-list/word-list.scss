@@ -1,0 +1,27 @@
+.error {
+  color: var(--mat-sys-error);
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+[matListItemTitle] .tag {
+  margin-left: 8px;
+}
+
+// 每個字之間一條細線，單字本身大一點
+a[mat-list-item] {
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+[matListItemTitle] {
+  font-size: 1.2rem;
+}
+
+// 讀音（假名／音標）用主色，跟單字分開
+// 跟單字之間留一點距離
+[matListItemLine] {
+  color: var(--mat-sys-primary);
+  margin-top: 0;
+}

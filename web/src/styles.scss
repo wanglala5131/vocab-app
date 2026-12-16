@@ -1,40 +1,133 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Angular Material 主題設定。顏色由 _theme-colors.scss 提供：
+// `ng generate @angular/material:theme-color` 用下面的顏色產生的，要換顏色就重新產生
 @use '@angular/material' as mat;
+@use './theme-colors' as theme;
 
+// 日式簡約：低彩度、偏暖的顏色，留白多，線條細
+// 主色 柿渋 #9C5B3C（偏暗的橘褐色）、輔色 灰褐 #7D7466、第三色 藍鼠 #3E5A6E、中性色 暖灰 #8A8478
 html {
   height: 100%;
   @include mat.theme(
     (
-      // 暫定：紫＋玫瑰，活潑但不刺眼。功能做得差不多時再決定
       color: (
-        primary: mat.$violet-palette,
-        tertiary: mat.$rose-palette,
+        primary: theme.$primary-palette,
+        tertiary: theme.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        // 內文：黑體。Mac 用 Hiragino／蘋方，其他系統退到 Noto
+        plain-family: (
+          'Hiragino Sans',
+          'PingFang TC',
+          'Noto Sans JP',
+          'Noto Sans TC',
+          sans-serif,
+        ),
+        // 標題：明朝體，日式的感覺主要來自這裡
+        brand-family: (
+          'Hiragino Mincho ProN',
+          'Noto Serif JP',
+          'Noto Serif TC',
+          serif,
+        ),
+      ),
       density: 0,
+    )
+  );
+
+  // 背景：產生的中性色偏粉，改成像和紙的米白
+  // 字級：Material 的內文預設 14px、小字 12px，閱讀日文漢字太小，各放大一級
+  // body-medium 這種是 font 的簡寫（粗細 大小/行高 字型），要跟 -size、-line-height 一起改
+  @include mat.theme-overrides(
+    (
+      surface: #f7f5f0,
+      body-medium: unquote('400 1rem / 1.6rem var(--mat-sys-body-medium-font)'),
+      body-medium-size: 1rem,
+      body-medium-line-height: 1.6rem,
+      body-small: unquote('400 0.875rem / 1.4rem var(--mat-sys-body-small-font)'),
+      body-small-size: 0.875rem,
+      body-small-line-height: 1.4rem,
+    )
+  );
+
+  // 列表項目：不要圓角，配上底線比較整齊
+  // mat-nav-list（可以點的列表）的圓角是 active-indicator-shape 控制的，不是 container-shape
+  @include mat.list-overrides(
+    (
+      active-indicator-shape: 0,
+      // 兩行（單字＋讀音）的高度預設 64px，改成置中後可以再矮一點
+      list-item-two-line-container-height: 60px,
+    )
+  );
+
+  // 卡片：圓角小、框線淡
+  @include mat.card-overrides(
+    (
+      outlined-container-shape: 4px,
+      outlined-outline-color: var(--mat-sys-outline-variant),
     )
   );
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1,
+h2 {
+  font-family: var(--mat-sys-headline-small-font);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+// 區塊標題（筆記、意思、參考連結）：左邊一條主色的直線，像日式書本的小標
+h2 {
+  font-size: 1.25rem;
+  color: var(--mat-sys-on-surface);
+  border-left: 3px solid var(--mat-sys-primary);
+  padding-left: 10px;
+  line-height: 1.4;
+}
+
+// 內容區的文字連結：主色、不加底線，滑過才出現。Material 的按鈕、列表項目不受影響；toolbar 的標題不在 main 裡，也不受影響
+main a:not(.mat-mdc-button-base):not(.mat-mdc-list-item) {
+  color: var(--mat-sys-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+// 小標籤（類型、JLPT、重音），列表和單字頁都會用到。用細框線，不塗底色
+.tag {
+  padding: 0 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 2px;
+  font-size: 0.8125rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// 可以點的列表：內容垂直置中。
+// Material 預設用看不見的 ::before 撐出固定的基線位置，行高一改就對不齊，所以拿掉、改成置中
+// .mdc-list-item__content 是 Material 元件內部的元素，元件自己的 scss 選不到，只能寫在全域
+.mat-mdc-nav-list .mat-mdc-list-item {
+  .mdc-list-item__content {
+    align-self: center;
+  }
+
+  .mdc-list-item__primary-text,
+  .mdc-list-item__secondary-text {
+    margin-bottom: 0;
+
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}

@@ -1,7 +1,23 @@
+// toolbar 跟頁面同色，底下一條細線分開
+mat-toolbar {
+  background: var(--mat-sys-surface);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+// 標題可以點回列表，但看起來不像連結
+.title {
+  color: inherit;
+  text-decoration: none;
+  font-family: var(--mat-sys-headline-small-font);
+  letter-spacing: 0.1em;
+}
+
 .spacer {
   flex: 1;
 }
 
 main {
-  padding: 16px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
 }

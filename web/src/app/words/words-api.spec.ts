@@ -46,6 +46,11 @@ describe('WordsApi', () => {
     http.expectOne(`${baseUrl}/random?language=en&count=3`).flush([]);
   });
 
+  it('getWord: GETs /words/:id', () => {
+    api.getWord(3).subscribe();
+    http.expectOne(`${baseUrl}/3`).flush({});
+  });
+
   it('createWord: POSTs the body and returns the response', () => {
     let result: unknown;
     api.createWord({ word: '雨', language: 'ja' }).subscribe((word) => (result = word));

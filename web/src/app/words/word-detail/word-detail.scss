@@ -1,0 +1,68 @@
+// 單字本身是整頁的主角，放大
+header h1 {
+  margin-bottom: 4px;
+  font-size: 2rem;
+}
+
+.pronunciation {
+  font-size: 1.125rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+section {
+  margin-top: 24px;
+}
+
+mat-card {
+  margin-bottom: 12px;
+}
+
+mat-card {
+  position: relative;
+}
+
+mat-card.pinned {
+  border-color: var(--mat-sys-primary);
+
+  // 標題右邊留位置給圖釘，長的解釋才不會壓到
+  mat-card-title {
+    padding-right: 24px;
+  }
+}
+
+.pin {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--mat-sys-primary);
+}
+
+.related,
+.example-notes,
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.examples li {
+  margin-bottom: 8px;
+}
+
+.example-notes {
+  font: var(--mat-sys-body-small);
+}
+
+// 筆記、動詞變化可能有換行，照原樣顯示
+.multiline {
+  white-space: pre-line;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
