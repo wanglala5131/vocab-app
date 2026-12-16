@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { CreateWordRequest, Language, Word, WordDetail } from './word.model';
+import { CreateWordRequest, Language, RandomWord, Word, WordDetail } from './word.model';
 
 /** 呼叫後端 /words 的 API。只負責送請求、回傳 Observable，不存資料 */
 @Injectable({ providedIn: 'root' })
@@ -18,12 +18,12 @@ export class WordsApi {
   }
 
   /** 不帶 count 時由後端決定（預設 5） */
-  getRandomWords(language: Language, count?: number): Observable<Word[]> {
+  getRandomWords(language: Language, count?: number): Observable<RandomWord[]> {
     let params = new HttpParams().set('language', language);
     if (count !== undefined) {
       params = params.set('count', count);
     }
-    return this.http.get<Word[]>(`${this.baseUrl}/random`, { params });
+    return this.http.get<RandomWord[]>(`${this.baseUrl}/random`, { params });
   }
 
   getWord(id: number): Observable<WordDetail> {

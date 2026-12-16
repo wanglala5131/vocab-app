@@ -83,6 +83,13 @@ html {
     )
   );
 
+  // modal：圓角跟卡片一樣小（預設 28px 太圓）
+  @include mat.dialog-overrides(
+    (
+      container-shape: 4px,
+    )
+  );
+
   // 卡片：圓角小、框線淡
   @include mat.card-overrides(
     (
@@ -118,7 +125,8 @@ h2 {
 }
 
 // 內容區的文字連結：主色、不加底線，滑過才出現。Material 的按鈕、列表項目不受影響；toolbar 的標題不在 main 裡，也不受影響
-main a:not(.mat-mdc-button-base):not(.mat-mdc-list-item) {
+// modal 不在 main 裡（Material 把它放在 body 最下面的 .cdk-overlay-container），要另外寫
+:is(main, .mat-mdc-dialog-container) a:not(.mat-mdc-button-base):not(.mat-mdc-list-item) {
   color: var(--mat-sys-primary);
   text-decoration: none;
 

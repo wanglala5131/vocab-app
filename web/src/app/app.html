@@ -1,5 +1,12 @@
 <mat-toolbar>
   <a class="title" routerLink="/words">{{ title }}</a>
+  <!-- 一般連結就好：toolbar 每一頁都會載入，用 Material 按鈕會讓第一次載入變大 -->
+  <nav>
+    <a routerLink="/words" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+      >單字</a
+    >
+    <a routerLink="/cards" routerLinkActive="active">單字卡</a>
+  </nav>
   <span class="spacer"></span>
   <!-- 新增單字頁不顯示（路由的 data.lockLanguage），語言看標題就知道 -->
   @if (!languageLocked()) {

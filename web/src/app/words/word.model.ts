@@ -38,6 +38,11 @@ export interface Word {
   userId: number;
 }
 
+/** GET /words/random 的每一筆：多了意思（置頂的在前面，含例句），單字卡背面用 */
+export interface RandomWord extends Word {
+  meanings: Meaning[];
+}
+
 /** GET /words/:id：多了意思（置頂的在前面）和連結 */
 export interface WordDetail extends Word {
   meanings: Meaning[];

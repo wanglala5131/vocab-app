@@ -1,0 +1,115 @@
+<h1>{{ language() === 'ja' ? '日文' : '英文' }}單字卡</h1>
+
+@switch (state()) {
+  @case ('playing') {
+    @let word = current();
+    <p class="progress">{{ index() + 1 }} / {{ cards().length }}</p>
+
+    <!-- 整張卡是一個按鈕：點一下翻面，鍵盤（Tab＋空白鍵）也能用 -->
+    <button
+      type="button"
+      class="card"
+      [class.flipped]="flipped()"
+      [attr.aria-label]="flipped() ? '翻回正面' : '翻到背面'"
+      (click)="flip()"
+    >
+      <div class="card-inner">
+        <div class="face front" [attr.aria-hidden]="flipped()">
+          <span class="word">{{ word.word }}</span>
+          <span class="hint">點一下翻面</span>
+        </div>
+
+        <div class="face back" [attr.aria-hidden]="!flipped()">
+          <p class="back-word">
+            {{ word.word }}
+            @if (word.reading ?? word.phonetic; as pronunciation) {
+              <span class="pronunciation">{{ pronunciation }}</span>
+            }
+            @if (word.pitchAccent !== null) {
+              <span class="tag">[{{ word.pitchAccent }}]</span>
+            }
+          </p>
+
+          @for (meaning of word.meanings; track meaning.id) {
+            <div class="meaning">
+              @if (partOfSpeech(word, meaning); as label) {
+                <span class="tag">{{ label }}</span>
+              }
+              <span>{{ meaning.definition }}</span>
+              @if (meaning.translation) {
+                <span class="translation">{{ meaning.translation }}</span>
+              }
+            </div>
+          } @empty {
+            <p class="muted">還沒有意思。</p>
+          }
+
+          @if (exampleOf(word); as example) {
+            <p class="example">{{ example }}</p>
+          }
+        </div>
+      </div>
+    </button>
+
+    <div class="controls">
+      <button mat-button type="button" [disabled]="index() === 0" (click)="previous()">
+        <mat-icon>chevron_left</mat-icon>
+        上一張
+      </button>
+      @if (flipped()) {
+        <button mat-button type="button" (click)="openWord(word.id)">查看單字</button>
+      }
+      <button mat-flat-button type="button" (click)="next()">
+        {{ isLast() ? '完成' : '下一張' }}
+        @if (!isLast()) {
+          <mat-icon iconPositionEnd>chevron_right</mat-icon>
+        }
+      </button>
+    </div>
+  }
+
+  @case ('done') {
+    <p class="done">{{ cards().length }} 張都看完了。</p>
+    <div class="controls">
+      <button mat-button type="button" (click)="backToSetup()">換張數</button>
+      <button mat-flat-button type="button" (click)="start()">再抽一次</button>
+    </div>
+  }
+
+  @default {
+    <!-- setup 和 loading -->
+    <form class="setup" (ngSubmit)="start()">
+      <mat-form-field>
+        <mat-label>張數</mat-label>
+        <input
+          matInput
+          type="number"
+          name="count"
+          [min]="minCount"
+          [max]="maxCount"
+          [(ngModel)]="count"
+        />
+        @if (!countIsValid()) {
+          <mat-hint class="error">{{ minCount }}–{{ maxCount }} 的整數</mat-hint>
+        }
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="!countIsValid() || state() === 'loading'">
+        開始
+      </button>
+    </form>
+
+    @if (state() === 'loading') {
+      <mat-progress-bar mode="indeterminate" />
+    }
+
+    @if (errorMessage(); as message) {
+      <p class="error">{{ message }}</p>
+      @if (message.includes('還沒有單字')) {
+        <a mat-button routerLink="/words/new">
+          <mat-icon>add</mat-icon>
+          新增單字
+        </a>
+      }
+    }
+  }
+}

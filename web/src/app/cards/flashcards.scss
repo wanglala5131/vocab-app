@@ -1,0 +1,136 @@
+.progress {
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+// ---- 卡片 ----
+// 正反兩面疊在同一格（grid-area: 1 / 1），卡片高度＝比較高的那一面；
+// 翻面是整個 .card-inner 沿 Y 軸轉 180 度，背面本來就先轉好 180 度，backface-visibility 讓背對的那面看不到
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+  perspective: 1200px;
+}
+
+.card-inner {
+  display: grid;
+  transition: transform 0.5s ease;
+  transform-style: preserve-3d;
+}
+
+.card.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.face {
+  grid-area: 1 / 1;
+  min-height: 280px;
+  padding: 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 4px;
+  background: var(--mat-sys-surface-container-lowest);
+  backface-visibility: hidden;
+}
+
+.front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.back {
+  transform: rotateY(180deg);
+}
+
+// 不想要動畫的使用者（系統設定「減少動態效果」）：直接換面
+@media (prefers-reduced-motion: reduce) {
+  .card-inner {
+    transition: none;
+  }
+}
+
+.word {
+  font-family: var(--mat-sys-headline-small-font);
+  font-size: 2.5rem;
+}
+
+.hint,
+.muted,
+.translation,
+.pronunciation {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.back-word {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 0;
+  font-family: var(--mat-sys-headline-small-font);
+  font-size: 1.5rem;
+
+  .pronunciation {
+    font-family: var(--mat-sys-body-medium-font);
+    font-size: 1.125rem;
+    color: var(--mat-sys-primary);
+  }
+}
+
+.meaning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.example {
+  margin-top: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--mat-sys-outline-variant);
+}
+
+// ---- 按鈕 ----
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.setup {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.done {
+  font-size: 1.25rem;
+  text-align: center;
+  margin: 48px 0 24px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

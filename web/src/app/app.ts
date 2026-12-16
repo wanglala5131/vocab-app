@@ -7,6 +7,7 @@ import {
   NavigationEnd,
   Router,
   RouterLink,
+  RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -14,7 +15,7 @@ import { filter, map } from 'rxjs';
 import { LanguageStore } from './language';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, MatToolbarModule, MatButtonToggleModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonToggleModule],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

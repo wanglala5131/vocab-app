@@ -1,0 +1,101 @@
+<!-- 單字頁和單字卡的 modal 共用這個元件，兩邊顯示的內容一樣 -->
+@if (word.error()) {
+  <p class="error">{{ notFound() ? '找不到這個單字。' : '讀取失敗，請稍後再試。' }}</p>
+  @if (!notFound()) {
+    <button mat-stroked-button (click)="word.reload()">再試一次</button>
+  }
+} @else if (word.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (word.value(); as w) {
+  <header>
+    <h1>{{ w.word }}</h1>
+    <p class="pronunciation">
+      @if (w.reading) {
+        <span>{{ w.reading }}</span>
+      }
+      @if (w.pitchAccent !== null) {
+        <span class="tag" title="重音">[{{ w.pitchAccent }}]</span>
+      }
+      @if (w.phonetic) {
+        <span>{{ w.phonetic }}</span>
+      }
+      <span class="tag">{{ typeLabels[w.type] }}</span>
+      @if (w.jlptLevel) {
+        <span class="tag">{{ w.jlptLevel }}</span>
+      }
+    </p>
+  </header>
+
+  @if (w.conjugation) {
+    <section>
+      <h2>動詞變化</h2>
+      <p class="multiline">{{ w.conjugation }}</p>
+    </section>
+  }
+
+  @if (w.notes) {
+    <section>
+      <h2>筆記</h2>
+      <p class="multiline">{{ w.notes }}</p>
+    </section>
+  }
+
+  <section>
+    <h2>意思</h2>
+    @for (meaning of w.meanings; track meaning.id) {
+      <mat-card appearance="outlined" [class.pinned]="meaning.isPinned">
+        <!-- 置頂的圖釘放在卡片右上角，不跟詞性放一起：詞性可以空白（文法、句子常常沒有） -->
+        @if (meaning.isPinned) {
+          <mat-icon class="pin" aria-label="置頂">push_pin</mat-icon>
+        }
+        <mat-card-header>
+          <mat-card-title>{{ meaning.definition }}</mat-card-title>
+          @if (meaning.partOfSpeech) {
+            <mat-card-subtitle>{{
+              partOfSpeechLabel(w.language, meaning.partOfSpeech)
+            }}</mat-card-subtitle>
+          }
+        </mat-card-header>
+        <mat-card-content>
+          @if (meaning.translation) {
+            <p>{{ meaning.translation }}</p>
+          }
+          @if (meaning.synonyms) {
+            <p class="related">同義詞：{{ meaning.synonyms }}</p>
+          }
+          @if (meaning.antonyms) {
+            <p class="related">反義詞：{{ meaning.antonyms }}</p>
+          }
+          @if (meaning.examples.length > 0) {
+            <ul class="examples">
+              @for (example of meaning.examples; track example.id) {
+                <li>
+                  {{ example.sentence }}
+                  @if (example.notes) {
+                    <div class="example-notes">{{ example.notes }}</div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    } @empty {
+      <p class="empty">還沒有意思。</p>
+    }
+  </section>
+
+  @if (w.links.length > 0) {
+    <section>
+      <h2>參考連結</h2>
+      <ul>
+        @for (link of w.links; track link.id) {
+          <!-- 網址是使用者自己填的。Angular 會擋掉 javascript: 這類網址；noopener 讓新分頁拿不到這一頁的 window -->
+          <li>
+            <a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.title }}</a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
