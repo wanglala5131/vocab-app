@@ -8,6 +8,8 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
+import type { PartOfSpeech } from '../../meanings/part-of-speech.js';
+
 export enum WordLanguage {
   En = 'en',
   Ja = 'ja',
@@ -85,8 +87,9 @@ export class Meaning {
   @JoinColumn({ name: 'word_id' })
   word: Word;
 
+  /** 見 meanings/part-of-speech.ts */
   @Column({ name: 'part_of_speech', type: 'varchar', nullable: true })
-  partOfSpeech: string | null;
+  partOfSpeech: PartOfSpeech | null;
 
   @Column({ type: 'text' })
   definition: string;

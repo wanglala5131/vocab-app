@@ -1,7 +1,10 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
+
 import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,13 +12,15 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { ALL_PARTS_OF_SPEECH, type PartOfSpeech } from '../part-of-speech.js';
 import { PinnedNeedsExamples } from '../validators/pinned-needs-example.validator.js';
 
 export class CreateMeaningDto {
-  /** 詞性，自由填寫，例如 noun、名詞 */
-  @IsString()
+  /** 詞性，從固定清單選。英文、日文的清單不同（見 part-of-speech.ts），可以不填 */
+  @ApiPropertyOptional({ enum: ALL_PARTS_OF_SPEECH })
+  @IsIn(ALL_PARTS_OF_SPEECH)
   @IsOptional()
-  partOfSpeech?: string;
+  partOfSpeech?: PartOfSpeech;
 
   /** 解釋，任何語言都可以 */
   @IsString()

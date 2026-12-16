@@ -1,7 +1,8 @@
 CREATE TABLE meanings (
     id INT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     word_id INT NOT NULL REFERENCES words(id) ON DELETE CASCADE, 
-    part_of_speech VARCHAR(255),
+    -- 英日合起來的清單。依單字語言的檢查在後端做（見 api/src/meanings/part-of-speech.ts）
+    part_of_speech VARCHAR(255) CHECK (part_of_speech IN ('noun','verb','adjective','adverb','pronoun','preposition','conjunction','interjection','i-adjective','na-adjective','particle','auxiliary-verb','adnominal','other')),
     definition TEXT NOT NULL CHECK(definition <> ''),
     translation VARCHAR(255),
     synonyms VARCHAR(255),
@@ -14,3 +15,7 @@ CREATE TABLE meanings (
 --     (999,'N','rain','雨','無','不給預設');
 
 -- UPDATE meanings SET definition = 'rainy weather' WHERE id = 4;
+
+-- 2026-12-16 詞性改成固定清單（開發、測試資料庫都跑過）：
+-- UPDATE meanings SET part_of_speech = 'noun' WHERE part_of_speech = 'N';
+-- ALTER TABLE meanings ADD CONSTRAINT meanings_part_of_speech_check CHECK (part_of_speech IN ('noun','verb','adjective','adverb','pronoun','preposition','conjunction','interjection','i-adjective','na-adjective','particle','auxiliary-verb','adnominal','other'));

@@ -64,6 +64,36 @@ describe('meaningsController (e2e)', () => {
     expect(resGet.body.meanings).toHaveLength(2);
   });
 
+  it('/words/:wordId/meanings (POST) success: saves a part of speech from the list', async () => {
+    const word = await createWord();
+
+    const res = await request(app.getHttpServer())
+      .post(`/words/${word.id}/meanings`)
+      .send({ definition: 'rainy', partOfSpeech: 'na-adjective' })
+      .expect(201);
+    expect(res.body).toMatchObject({ partOfSpeech: 'na-adjective' });
+  });
+
+  it('/words/:wordId/meanings (POST) failure: part of speech not in the list returns 400', async () => {
+    const word = await createWord();
+
+    await request(app.getHttpServer())
+      .post(`/words/${word.id}/meanings`)
+      .send({ definition: 'rain', partOfSpeech: 'N' })
+      .expect(400);
+  });
+
+  it('/words (POST) failure: part of speech not in the list in a nested meaning returns 400', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({
+        word: '雨',
+        language: WordLanguage.Ja,
+        meanings: [{ definition: 'rain', partOfSpeech: '名詞' }],
+      })
+      .expect(400);
+  });
+
   it('/words/:wordId/meanings (POST) failure: word does not exist returns 404', async () => {
     await request(app.getHttpServer())
       .post('/words/999999/meanings')
@@ -147,6 +177,15 @@ describe('meaningsController (e2e)', () => {
     await request(app.getHttpServer())
       .patch(`/meanings/${word.meanings[0].id}`)
       .send({ isPinned: 'yes' })
+      .expect(400);
+  });
+
+  it('/meanings/:id (PATCH) failure: part of speech not in the list returns 400', async () => {
+    const word = await createWord();
+
+    await request(app.getHttpServer())
+      .patch(`/meanings/${word.meanings[0].id}`)
+      .send({ partOfSpeech: 'noun ' })
       .expect(400);
   });
 
