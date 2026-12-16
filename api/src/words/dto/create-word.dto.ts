@@ -6,10 +6,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  Validate,
   ValidateNested,
 } from 'class-validator';
 
 import { CreateMeaningDto } from '../../meanings/dto/create-meaning.dto.js';
+import { PART_OF_SPEECH_LANGUAGE_MESSAGE } from '../../meanings/part-of-speech.js';
+import { PartOfSpeechMatchesLanguage } from '../../meanings/validators/part-of-speech-matches-language.validator.js';
 import { JlptLevel, WordLanguage, WordType } from '../entities/word.entity.js';
 
 export class CreateWordDto {
@@ -60,9 +63,13 @@ export class CreateWordDto {
   @IsOptional()
   links?: CreateLinkDto[];
 
+  /** 每個意思的詞性都要在這個語言的清單裡，否則回 400 */
   @IsArray()
   @ValidateNested()
   @Type(() => CreateMeaningDto)
+  @Validate(PartOfSpeechMatchesLanguage, {
+    message: PART_OF_SPEECH_LANGUAGE_MESSAGE,
+  })
   @IsOptional()
   meanings?: CreateMeaningDto[];
 }

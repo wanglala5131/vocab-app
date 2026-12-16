@@ -251,6 +251,157 @@ describe('meaningsController (e2e)', () => {
     expect(res.body.isPinned).toBe(true);
   });
 
+  // 詞性要符合單字的語言（日文用日文清單、英文用英文清單）
+  // 語言在 body 裡就能判斷 → 400；要查資料庫裡的單字才知道語言 → 409（跟置頂規則一樣）
+  describe('part of speech must match the word language', () => {
+    const createEnglishWord = async () => {
+      const res = await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: 'rain',
+          language: WordLanguage.En,
+          meanings: [{ definition: 'water falling from clouds' }],
+        })
+        .expect(201);
+      return res.body as { id: number; meanings: MeaningBody[] };
+    };
+
+    // POST /words：語言在 body 裡
+
+    it('/words (POST) success: Japanese word with a Japanese-only part of speech', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: 'は',
+          language: WordLanguage.Ja,
+          meanings: [{ definition: 'topic marker', partOfSpeech: 'particle' }],
+        })
+        .expect(201);
+      expect(res.body.meanings[0].partOfSpeech).toBe('particle');
+    });
+
+    it('/words (POST) failure: Japanese word with an English-only part of speech returns 400', async () => {
+      await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: '雨',
+          language: WordLanguage.Ja,
+          meanings: [{ definition: 'rain', partOfSpeech: 'preposition' }],
+        })
+        .expect(400);
+    });
+
+    it('/words (POST) failure: English word with a Japanese-only part of speech returns 400', async () => {
+      await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: 'in',
+          language: WordLanguage.En,
+          meanings: [{ definition: 'inside', partOfSpeech: 'particle' }],
+        })
+        .expect(400);
+    });
+
+    it('/words (POST) failure: only one bad meaning still rejects the whole word (nothing saved)', async () => {
+      await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: '雨',
+          language: WordLanguage.Ja,
+          meanings: [
+            { definition: 'rain', partOfSpeech: 'noun' },
+            { definition: 'rainy', partOfSpeech: 'adjective' },
+          ],
+        })
+        .expect(400);
+
+      const res = await request(app.getHttpServer())
+        .get('/words?language=ja')
+        .expect(200);
+      expect(res.body).toHaveLength(0);
+    });
+
+    // POST /words/:wordId/meanings：要查單字才知道語言
+
+    it('/words/:wordId/meanings (POST) success: English word with an English-only part of speech', async () => {
+      const word = await createEnglishWord();
+
+      const res = await request(app.getHttpServer())
+        .post(`/words/${word.id}/meanings`)
+        .send({ definition: 'to rain', partOfSpeech: 'verb' })
+        .expect(201);
+      expect(res.body.partOfSpeech).toBe('verb');
+    });
+
+    it('/words/:wordId/meanings (POST) failure: Japanese word with an English-only part of speech returns 409', async () => {
+      const word = await createWord();
+
+      await request(app.getHttpServer())
+        .post(`/words/${word.id}/meanings`)
+        .send({ definition: 'rain', partOfSpeech: 'preposition' })
+        .expect(409);
+    });
+
+    it('/words/:wordId/meanings (POST) failure: English word with a Japanese-only part of speech returns 409, nothing saved', async () => {
+      const word = await createEnglishWord();
+
+      await request(app.getHttpServer())
+        .post(`/words/${word.id}/meanings`)
+        .send({ definition: 'rain', partOfSpeech: 'na-adjective' })
+        .expect(409);
+
+      const res = await request(app.getHttpServer())
+        .get(`/words/${word.id}`)
+        .expect(200);
+      expect(res.body.meanings).toHaveLength(1);
+    });
+
+    // PATCH /meanings/:id：要查這個意思屬於哪個單字
+
+    it('/meanings/:id (PATCH) success: Japanese word with a Japanese-only part of speech', async () => {
+      const word = await createWord();
+
+      const res = await request(app.getHttpServer())
+        .patch(`/meanings/${word.meanings[0].id}`)
+        .send({ partOfSpeech: 'i-adjective' })
+        .expect(200);
+      expect(res.body.partOfSpeech).toBe('i-adjective');
+    });
+
+    it('/meanings/:id (PATCH) failure: Japanese word with an English-only part of speech returns 409, not changed', async () => {
+      const word = await createWord();
+      const meaningId = word.meanings[0].id;
+
+      await request(app.getHttpServer())
+        .patch(`/meanings/${meaningId}`)
+        .send({ partOfSpeech: 'pronoun' })
+        .expect(409);
+
+      const res = await request(app.getHttpServer())
+        .get(`/words/${word.id}`)
+        .expect(200);
+      expect(res.body.meanings[0].partOfSpeech).toBeNull();
+    });
+
+    it('/meanings/:id (PATCH) failure: English word with a Japanese-only part of speech returns 409', async () => {
+      const word = await createEnglishWord();
+
+      await request(app.getHttpServer())
+        .patch(`/meanings/${word.meanings[0].id}`)
+        .send({ partOfSpeech: 'adnominal' })
+        .expect(409);
+    });
+
+    it('/meanings/:id (PATCH) success: changing other fields does not need a part of speech', async () => {
+      const word = await createEnglishWord();
+
+      await request(app.getHttpServer())
+        .patch(`/meanings/${word.meanings[0].id}`)
+        .send({ translation: '雨' })
+        .expect(200);
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });
