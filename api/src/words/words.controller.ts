@@ -45,7 +45,7 @@ export class WordsController {
   /**
    * 隨機抽單字
    *
-   * @remarks 給單字卡用。從一個語言隨機抽 count 個，抽到哪些字、什麼順序都是隨機的。只回單字本身的欄位，跟 GET /words 一樣
+   * @remarks 給單字卡用。從一個語言隨機抽 count 個，抽到哪些字、什麼順序都是隨機的。每個字帶著全部的意思（置頂的排前面）和例句，單字卡背面要用；不含連結
    */
   @Get('/random')
   getRandomWords(@Query() query: GetRandomWordsDto) {

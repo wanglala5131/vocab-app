@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
 
 import { CURRENT_USER_ID } from '../common/constants.js';
 import { isUniqueViolation } from '../common/database-errors.js';
@@ -109,9 +109,15 @@ export class WordsService {
     await this.wordRepository.delete({ id, userId: CURRENT_USER_ID });
     return;
   }
+  /**
+   * 隨機抽 count 個字，帶著意思和例句。
+   * 分兩次查：JOIN 之後再 LIMIT，限制的是列數不是字數
+   */
   async getRandomWords(language: WordLanguage, count: number): Promise<Word[]> {
-    return await this.wordRepository
+    // 1. 只查 words，LIMIT 才是「幾個字」
+    const picked = await this.wordRepository
       .createQueryBuilder('words')
+      .select('words.id')
       .where('words.userId = :userId', {
         userId: CURRENT_USER_ID,
       })
@@ -119,5 +125,27 @@ export class WordsService {
       .orderBy('RANDOM()')
       .limit(count)
       .getMany();
+    const ids = picked.map((word) => word.id);
+    if (ids.length === 0) {
+      return [];
+    }
+
+    // 2. 用 id 查出單字、意思、例句
+    const words = await this.wordRepository.find({
+      where: { id: In(ids), userId: CURRENT_USER_ID },
+      relations: { meanings: { examples: true } },
+      order: {
+        meanings: {
+          isPinned: 'DESC',
+          createdAt: 'ASC',
+          id: 'ASC',
+          examples: { createdAt: 'ASC', id: 'ASC' },
+        },
+      },
+    });
+
+    // IN 不保證順序，照 ids 排回隨機的順序
+    const position = new Map(ids.map((id, index) => [id, index]));
+    return words.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
   }
 }

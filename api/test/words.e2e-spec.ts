@@ -153,6 +153,38 @@ describe('wordsController (e2e)', () => {
       expect(words).toEqual([createWordEnDto.word]);
     });
 
+    it('each word comes with all of its meanings and examples, and count is still the number of words', async () => {
+      // 一個字有 3 個意思。如果是 JOIN 之後才 LIMIT，3 個意思會佔掉 3 列，抽到的字會變少
+      await request(app.getHttpServer())
+        .post('/words')
+        .send({
+          word: 'run',
+          language: WordLanguage.En,
+          meanings: [
+            { definition: 'to move fast' },
+            { definition: 'to manage' },
+            {
+              definition: 'a period of time',
+              isPinned: true,
+              examples: [{ sentence: 'a run of good luck' }],
+            },
+          ],
+        })
+        .expect(201);
+
+      const res = await request(app.getHttpServer())
+        .get(`/words/random?language=${WordLanguage.En}&count=2`)
+        .expect(200);
+      expect(res.body).toHaveLength(2);
+      const run = res.body.find((item: Word) => item.word === 'run');
+      expect(run.meanings).toHaveLength(3);
+      // 置頂的排第一個，例句跟著意思
+      expect(run.meanings[0]).toMatchObject({
+        definition: 'a period of time',
+        examples: [{ sentence: 'a run of good luck' }],
+      });
+    });
+
     it('order changes between requests', async () => {
       // 10 個字全部抽出來，跑 5 次。真的是隨機的話，5 次順序全部一樣的機率
       // 是 (1/10!)^4，幾乎不可能。所以只要出現 2 種以上的順序就算通過
