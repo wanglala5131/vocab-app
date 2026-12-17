@@ -102,6 +102,14 @@
   margin-bottom: 8px;
 }
 
+// 詞性：跟單字頁一樣粗體、主色、沒有框。字級跟解釋一樣，底線對齊就不會有大小字對不齊的問題。
+// 跟解釋的距離也跟單字頁一樣是 13px（gap 8px ＋ 5px）
+.part-of-speech {
+  margin-right: 5px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
 .example {
   margin-top: 16px;
   padding-left: 12px;

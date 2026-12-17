@@ -33,7 +33,7 @@
           @for (meaning of word.meanings; track meaning.id) {
             <div class="meaning">
               @if (partOfSpeech(word, meaning); as label) {
-                <span class="tag">{{ label }}</span>
+                <span class="part-of-speech">{{ label }}</span>
               }
               <span>{{ meaning.definition }}</span>
               @if (meaning.translation) {
