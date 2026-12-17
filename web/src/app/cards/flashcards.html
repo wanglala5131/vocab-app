@@ -93,10 +93,29 @@
           <mat-hint class="error">{{ minCount }}–{{ maxCount }} 的整數</mat-hint>
         }
       </mat-form-field>
-      <button mat-flat-button type="submit" [disabled]="!countIsValid() || state() === 'loading'">
+      <button
+        mat-flat-button
+        type="submit"
+        [disabled]="!countIsValid() || !hasSelectedType() || state() === 'loading'"
+      >
         開始
       </button>
     </form>
+
+    <!-- 多選：勾了哪些就從哪些抽 -->
+    <fieldset class="types">
+      <legend>類型</legend>
+      @for (option of typeOptions; track option.value) {
+        <mat-checkbox
+          [checked]="selectedTypes().includes(option.value)"
+          (change)="toggleType(option.value, $event.checked)"
+          >{{ option.label }}</mat-checkbox
+        >
+      }
+      @if (!hasSelectedType()) {
+        <span class="error">至少選一種</span>
+      }
+    </fieldset>
 
     @if (state() === 'loading') {
       <mat-progress-bar mode="indeterminate" />

@@ -131,6 +131,68 @@ describe('FlashcardsPage', () => {
     expect(fixture.nativeElement.querySelector('a[href="/words/new"]')).not.toBeNull();
   });
 
+  describe('type checkboxes', () => {
+    async function toggle(
+      fixture: { nativeElement: HTMLElement; whenStable(): Promise<unknown> },
+      label: string,
+    ) {
+      const checkbox = Array.from(fixture.nativeElement.querySelectorAll('mat-checkbox')).find(
+        (element) => element.textContent?.trim() === label,
+      );
+      checkbox!.querySelector('input')!.click();
+      await fixture.whenStable();
+    }
+
+    const submit = (fixture: { nativeElement: HTMLElement }) =>
+      fixture.nativeElement.querySelector('form button[type="submit"]') as HTMLButtonElement;
+
+    it('all checked by default: the request has no type', async () => {
+      const fixture = TestBed.createComponent(FlashcardsPage);
+      await fixture.whenStable();
+      const checkboxes = fixture.nativeElement.querySelectorAll('mat-checkbox input');
+      expect(Array.from(checkboxes).every((input) => (input as HTMLInputElement).checked)).toBe(
+        true,
+      );
+      submit(fixture).click();
+      http.expectOne(`${randomUrl}?language=ja&count=5`).flush([]);
+    });
+
+    it('some checked: sends each checked type as its own type= (repeated key)', async () => {
+      const fixture = TestBed.createComponent(FlashcardsPage);
+      await fixture.whenStable();
+      await toggle(fixture, '單字');
+      submit(fixture).click();
+      http
+        .expectOne(`${randomUrl}?language=ja&count=5&type=phrase&type=grammar`)
+        .flush([makeCard(1, '〜ている')]);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('.front').textContent).toContain('〜ている');
+    });
+
+    it('none checked: cannot start and says to pick at least one', async () => {
+      const fixture = TestBed.createComponent(FlashcardsPage);
+      await fixture.whenStable();
+      await toggle(fixture, '單字');
+      await toggle(fixture, '片語');
+      await toggle(fixture, '文法');
+      expect(submit(fixture).disabled).toBe(true);
+      expect(text(fixture)).toContain('至少選一種');
+      // http.verify() 在 afterEach 確認沒有送出請求
+    });
+
+    it('no words of the checked types: says so (not "this language has no words")', async () => {
+      const fixture = TestBed.createComponent(FlashcardsPage);
+      await fixture.whenStable();
+      await toggle(fixture, '單字');
+      await toggle(fixture, '片語');
+      submit(fixture).click();
+      http.expectOne(`${randomUrl}?language=ja&count=5&type=grammar`).flush([]);
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('選的類型還沒有單字');
+      expect(text(fixture)).not.toContain('這個語言還沒有單字');
+    });
+  });
+
   it('switching language goes back to setup', async () => {
     const fixture = await startWith([makeCard(1, '雨')]);
     TestBed.inject(LanguageStore).set('en');

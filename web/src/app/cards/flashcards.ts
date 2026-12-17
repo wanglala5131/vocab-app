@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -12,18 +13,19 @@ import { RouterLink } from '@angular/router';
 import { formFieldDefaults } from '../shared/form-field-defaults';
 import { LanguageStore } from '../language';
 import { WordDetailDialog, WordDetailDialogData } from '../words/word-detail/word-detail-dialog';
-import { partOfSpeechLabel } from '../words/word.constants';
-import { Meaning, RandomWord } from '../words/word.model';
+import { WORD_TYPE_LABELS, partOfSpeechLabel } from '../words/word.constants';
+import { Meaning, RandomWord, WordType } from '../words/word.model';
 import { WordsApi } from '../words/words-api';
 
 /** 一次可以抽幾張，跟後端 GetRandomWordsDto 的範圍一樣 */
 export const MIN_COUNT = 1;
 export const MAX_COUNT = 50;
 const DEFAULT_COUNT = 5;
+const ALL_TYPES = Object.keys(WORD_TYPE_LABELS) as WordType[];
 
 /**
- * 單字卡：選張數 → 後端隨機抽 → 一張一張看，點卡片翻面 → 全部看完。
- * 狀態：setup（選張數）→ playing（看卡）→ done（看完）
+ * 單字卡：選張數和類型 → 後端隨機抽 → 一張一張看，點卡片翻面 → 全部看完。
+ * 狀態：setup（選張數和類型）→ playing（看卡）→ done（看完）
  */
 @Component({
   selector: 'app-flashcards',
@@ -31,6 +33,7 @@ const DEFAULT_COUNT = 5;
     FormsModule,
     RouterLink,
     MatButtonModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -54,6 +57,16 @@ export class FlashcardsPage {
   /** 張數用 ngModel 綁在輸入框上，不需要整個 Reactive Form */
   protected count = DEFAULT_COUNT;
 
+  protected readonly typeOptions = ALL_TYPES.map((type) => ({
+    value: type,
+    label: WORD_TYPE_LABELS[type],
+  }));
+  protected readonly selectedTypes = signal<WordType[]>(ALL_TYPES);
+  protected readonly hasSelectedType = computed(() => this.selectedTypes().length > 0);
+  private readonly allTypesSelected = computed(
+    () => this.selectedTypes().length === ALL_TYPES.length,
+  );
+
   protected readonly state = signal<'setup' | 'loading' | 'playing' | 'done'>('setup');
   protected readonly cards = signal<RandomWord[]>([]);
   protected readonly index = signal(0);
@@ -75,22 +88,30 @@ export class FlashcardsPage {
     return Number.isInteger(this.count) && this.count >= MIN_COUNT && this.count <= MAX_COUNT;
   }
 
+  protected toggleType(type: WordType, checked: boolean): void {
+    this.selectedTypes.update((types) =>
+      checked ? [...types, type] : types.filter((selected) => selected !== type),
+    );
+  }
+
   protected start(): void {
-    if (!this.countIsValid() || this.state() === 'loading') {
+    if (!this.countIsValid() || !this.hasSelectedType() || this.state() === 'loading') {
       return;
     }
     this.state.set('loading');
     this.errorMessage.set(null);
 
-    this.api.getRandomWords(this.language(), this.count).subscribe({
+    // 全勾時不帶 type，網址比較短，後端也是當成全部
+    const types = this.allTypesSelected() ? undefined : this.selectedTypes();
+    this.api.getRandomWords(this.language(), this.count, types).subscribe({
       next: (words) => {
         this.cards.set(words);
         this.index.set(0);
         this.flipped.set(false);
-        // 0 張：留在選張數，畫面顯示「還沒有單字」
+        // 0 張：留在選張數。全勾時是這個語言完全沒有字，有篩類型時只是那些類型沒有
         this.state.set(words.length > 0 ? 'playing' : 'setup');
         if (words.length === 0) {
-          this.errorMessage.set('這個語言還沒有單字。');
+          this.errorMessage.set(types ? '選的類型還沒有單字。' : '這個語言還沒有單字。');
         }
       },
       error: (error: HttpErrorResponse) => {

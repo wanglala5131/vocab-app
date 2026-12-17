@@ -1,3 +1,5 @@
+@use '@angular/material' as mat;
+
 .progress {
   color: var(--mat-sys-on-surface-variant);
   text-align: center;
@@ -120,8 +122,26 @@
   align-items: flex-start;
   gap: 16px;
 
-  button {
-    margin-top: 8px;
+  // 張數只有 1–50，不需要預設那麼寬；高度調到跟按鈕一樣（56px → 40px）
+  mat-form-field {
+    width: 100px;
+    @include mat.form-field-density(-4);
+  }
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: none;
+
+  legend {
+    float: left;
+    margin-right: 8px;
+    color: var(--mat-sys-on-surface-variant);
   }
 }
 
