@@ -11,6 +11,7 @@ import { AppService } from './app.service.js';
 import { ExamplesModule } from './examples/examples.module.js';
 import { LinksModule } from './links/links.module.js';
 import { MeaningsModule } from './meanings/meanings.module.js';
+import { AiFill } from './words/entities/ai-fill.entity.js';
 import { Example, Link, Meaning, Word } from './words/entities/word.entity.js';
 import { WordsModule } from './words/words.module.js';
 
@@ -26,7 +27,7 @@ import { WordsModule } from './words/words.module.js';
         username: configService.get('DATABASE_USERNAME'),
         database: configService.get('DATABASE_NAME'),
         password: configService.get('DATABASE_PASSWORD'),
-        entities: [Word, Link, Example, Meaning],
+        entities: [Word, Link, Example, Meaning, AiFill],
         synchronize: false,
       }),
       inject: [ConfigService],
