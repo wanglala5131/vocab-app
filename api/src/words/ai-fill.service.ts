@@ -7,8 +7,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ResilienceTimeoutError } from '@nestjs/resilience';
+import { InjectRepository } from '@nestjs/typeorm';
 
 import { APICallError } from 'ai';
+import { Repository } from 'typeorm';
 
 import {
   EN_PARTS_OF_SPEECH,
@@ -16,6 +18,7 @@ import {
 } from '../meanings/part-of-speech.js';
 import { aiFillSchema, type AiFillResult } from './ai-fill.schema.js';
 import { AiFillDto } from './dto/ai-fill.dto.js';
+import { AiFill } from './entities/ai-fill.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
 
 const LANGUAGE_INSTRUCTIONS: Record<WordLanguage, string> = {
@@ -66,9 +69,20 @@ export function clearUnusedFields(
 export class AiFillService {
   private readonly logger = new Logger(AiFillService.name);
 
-  constructor(private readonly ai: AiService) {}
+  constructor(
+    private readonly ai: AiService,
+    @InjectRepository(AiFill)
+    private aiFillRepository: Repository<AiFill>,
+  ) {}
 
   async fill({ word, language, type }: AiFillDto) {
+    const cache = await this.aiFillRepository.findOne({
+      where: { word, language, type },
+    });
+    if (cache) {
+      return { word, language, type, ...cache.result };
+    }
+
     try {
       const { object } = await this.ai.generateObject({
         schema: aiFillSchema,
@@ -81,7 +95,18 @@ export class AiFillService {
         label: 'ai-fill',
       });
 
-      return { word, language, type, ...clearUnusedFields(type, object) };
+      const result = clearUnusedFields(type, object);
+
+      // 快取存不進去不影響這次的結果，例如兩個人同時補同一個字
+      try {
+        await this.aiFillRepository.save({ word, language, type, result });
+      } catch (error) {
+        this.logger.warn(
+          `AI fill cache save failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+
+      return { word, language, type, ...result };
     } catch (error) {
       this.logger.warn(
         `AI fill failed: ${error instanceof Error ? error.message : String(error)}`,

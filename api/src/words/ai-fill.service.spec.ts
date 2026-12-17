@@ -3,8 +3,10 @@ import { Logger } from '@nestjs/common';
 import { ResilienceTimeoutError } from '@nestjs/resilience';
 
 import { APICallError } from 'ai';
+import type { Repository } from 'typeorm';
 
 import { AiFillService, clearUnusedFields } from './ai-fill.service.js';
+import type { AiFill } from './entities/ai-fill.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
 
 const result = {
@@ -58,10 +60,16 @@ describe('AiFillService.fill', () => {
     new AiModelError([
       { model: { provider: 'google', modelId: 'test' }, attempt: 1, error },
     ]);
+  const repository = { findOne: vi.fn(), save: vi.fn() };
   const serviceWith = (generateObject: () => Promise<unknown>) =>
-    new AiFillService({ generateObject } as unknown as AiService);
+    new AiFillService(
+      { generateObject } as unknown as AiService,
+      repository as unknown as Repository<AiFill>,
+    );
 
   beforeEach(() => {
+    repository.findOne.mockReset().mockResolvedValue(null);
+    repository.save.mockReset().mockResolvedValue(undefined);
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => {
@@ -69,6 +77,26 @@ describe('AiFillService.fill', () => {
   });
 
   it('returns the request fields together with the AI result', async () => {
+    const service = serviceWith(() => Promise.resolve({ object: result }));
+    await expect(service.fill(body)).resolves.toEqual({ ...body, ...result });
+    expect(repository.save).toHaveBeenCalledWith({ ...body, result });
+  });
+
+  it('cached: returns the saved result without asking AI', async () => {
+    repository.findOne.mockResolvedValue({
+      id: 1,
+      ...body,
+      result,
+      createdAt: new Date(),
+    });
+    const generateObject = vi.fn();
+    const service = serviceWith(generateObject);
+    await expect(service.fill(body)).resolves.toEqual({ ...body, ...result });
+    expect(generateObject).not.toHaveBeenCalled();
+  });
+
+  it('saving the cache fails: still returns the AI result', async () => {
+    repository.save.mockRejectedValue(new Error('duplicate key'));
     const service = serviceWith(() => Promise.resolve({ object: result }));
     await expect(service.fill(body)).resolves.toEqual({ ...body, ...result });
   });
@@ -83,6 +111,7 @@ describe('AiFillService.fill', () => {
   ])('%s: responds with the matching status', async (_name, error, status) => {
     const service = serviceWith(() => Promise.reject(error));
     await expect(service.fill(body)).rejects.toMatchObject({ status });
+    expect(repository.save).not.toHaveBeenCalled();
   });
 
   it('rethrows errors it does not recognize, such as a wrong API key', async () => {
