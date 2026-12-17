@@ -12,7 +12,7 @@ import { isUniqueViolation } from '../common/database-errors.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
-import { Link, Word, WordLanguage } from './entities/word.entity.js';
+import { Link, Word, WordLanguage, WordType } from './entities/word.entity.js';
 
 @Injectable()
 export class WordsService {
@@ -113,18 +113,23 @@ export class WordsService {
    * 隨機抽 count 個字，帶著意思和例句。
    * 分兩次查：JOIN 之後再 LIMIT，限制的是列數不是字數
    */
-  async getRandomWords(language: WordLanguage, count: number): Promise<Word[]> {
+  async getRandomWords(
+    language: WordLanguage,
+    count: number,
+    types?: WordType[],
+  ): Promise<Word[]> {
     // 1. 只查 words，LIMIT 才是「幾個字」
-    const picked = await this.wordRepository
+    const query = this.wordRepository
       .createQueryBuilder('words')
       .select('words.id')
       .where('words.userId = :userId', {
         userId: CURRENT_USER_ID,
       })
-      .andWhere('words.language = :language', { language })
-      .orderBy('RANDOM()')
-      .limit(count)
-      .getMany();
+      .andWhere('words.language = :language', { language });
+    if (types && types.length > 0) {
+      query.andWhere('words.type IN (:...types)', { types });
+    }
+    const picked = await query.orderBy('RANDOM()').limit(count).getMany();
     const ids = picked.map((word) => word.id);
     if (ids.length === 0) {
       return [];

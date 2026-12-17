@@ -198,6 +198,70 @@ describe('wordsController (e2e)', () => {
       expect(orders.size).toBeGreaterThan(1);
     });
 
+    describe('type filter', () => {
+      // beforeEach 建的 10 個日文字都是預設的 word，這裡再加片語和文法各一個
+      beforeEach(async () => {
+        await request(app.getHttpServer())
+          .post('/words')
+          .send({
+            word: '猫の手も借りたい',
+            language: WordLanguage.Ja,
+            type: WordType.Phrase,
+          })
+          .expect(201);
+        await request(app.getHttpServer())
+          .post('/words')
+          .send({
+            word: '〜ている',
+            language: WordLanguage.Ja,
+            type: WordType.Grammar,
+          })
+          .expect(201);
+      });
+
+      it('one type (a string in the URL): returns only that type', async () => {
+        const res = await request(app.getHttpServer())
+          .get(
+            `/words/random?language=${WordLanguage.Ja}&count=50&type=${WordType.Grammar}`,
+          )
+          .expect(200);
+        expect(res.body.map((item: Word) => item.word)).toEqual(['〜ている']);
+      });
+
+      it('two types (an array in the URL): returns both types and nothing else', async () => {
+        const res = await request(app.getHttpServer())
+          .get(
+            `/words/random?language=${WordLanguage.Ja}&count=50` +
+              `&type=${WordType.Phrase}&type=${WordType.Grammar}`,
+          )
+          .expect(200);
+        const words = res.body.map((item: Word) => item.word).sort();
+        expect(words).toEqual(['〜ている', '猫の手も借りたい'].sort());
+      });
+
+      it('no type: picks from every type', async () => {
+        const res = await request(app.getHttpServer())
+          .get(`/words/random?language=${WordLanguage.Ja}&count=50`)
+          .expect(200);
+        // 10 個 word ＋ 片語 ＋ 文法
+        expect(res.body).toHaveLength(12);
+      });
+
+      it('unknown type: returns 400', async () => {
+        await request(app.getHttpServer())
+          .get(`/words/random?language=${WordLanguage.Ja}&type=idiom`)
+          .expect(400);
+      });
+
+      it('one valid and one unknown type: returns 400', async () => {
+        await request(app.getHttpServer())
+          .get(
+            `/words/random?language=${WordLanguage.Ja}&type=${WordType.Word}&type=idiom`,
+          )
+          .expect(400);
+      });
+    });
+
     it.each([
       ['no language', ''],
       ['count=0', `language=${WordLanguage.Ja}&count=0`],

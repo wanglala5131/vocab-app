@@ -49,8 +49,8 @@ export class WordsController {
    */
   @Get('/random')
   getRandomWords(@Query() query: GetRandomWordsDto) {
-    const { language, count } = query;
-    return this.wordsService.getRandomWords(language, count);
+    const { language, count, type } = query;
+    return this.wordsService.getRandomWords(language, count, type);
   }
   /**
    * 查看一個單字
