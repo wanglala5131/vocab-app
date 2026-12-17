@@ -49,12 +49,15 @@
           <mat-icon class="pin" aria-label="置頂">push_pin</mat-icon>
         }
         <mat-card-header>
-          <mat-card-title>{{ meaning.definition }}</mat-card-title>
-          @if (meaning.partOfSpeech) {
-            <mat-card-subtitle>{{
-              partOfSpeechLabel(w.language, meaning.partOfSpeech)
-            }}</mat-card-subtitle>
-          }
+          <!-- 詞性放在解釋前面，像字典一樣先看到詞性再看意思 -->
+          <mat-card-title class="definition">
+            @if (meaning.partOfSpeech) {
+              <span class="part-of-speech">{{
+                partOfSpeechLabel(w.language, meaning.partOfSpeech)
+              }}</span>
+            }
+            <span>{{ meaning.definition }}</span>
+          </mat-card-title>
         </mat-card-header>
         <mat-card-content>
           @if (meaning.translation) {

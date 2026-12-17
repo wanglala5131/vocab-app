@@ -44,18 +44,41 @@ mat-card.pinned {
   color: var(--mat-sys-primary);
 }
 
+// 詞性和解釋字級不同，預設是底線對齊，小的字看起來會往下沉。
+// 改用 flex、兩邊行高一樣，字就都在那一行的正中間，中心對齊。
+// 解釋換行時，第二行會跟解釋的第一行切齊，不會跑到詞性底下
+.definition {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.75rem;
+}
+
+// 詞性：粗體、主色（柿渋），跟解釋的顏色分得開；不要被長的解釋擠扁
+.part-of-speech {
+  flex-shrink: 0;
+  margin-right: 13px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
 .related,
-.example-notes,
 .empty {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// 例句比內文大一級，日文漢字比較好讀
 .examples li {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  font-size: 1.125rem;
+  line-height: 1.8rem;
 }
 
+// 註解用第三色（藍灰），跟例句的褐色分得開；字級回到內文大小，比例句小一級
 .example-notes {
-  font: var(--mat-sys-body-small);
+  margin-top: 2px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-tertiary);
 }
 
 // 筆記、動詞變化可能有換行，照原樣顯示
