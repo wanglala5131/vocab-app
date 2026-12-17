@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
+import { AiFillService } from './ai-fill.service.js';
 import { WordLanguage } from './entities/word.entity.js';
 import { WordsController } from './words.controller.js';
 import { mockWords } from './words.mock.js';
@@ -19,7 +20,10 @@ describe('WordsController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [WordsController],
-      providers: [{ provide: WordsService, useValue: wordService }],
+      providers: [
+        { provide: WordsService, useValue: wordService },
+        { provide: AiFillService, useValue: { fill: vi.fn() } },
+      ],
     }).compile();
 
     controller = module.get<WordsController>(WordsController);

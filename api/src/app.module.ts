@@ -1,7 +1,10 @@
+import { AiModule } from '@nestjs/ai';
 import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { google } from '@ai-sdk/google';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -34,6 +37,13 @@ import { WordsModule } from './words/words.module.js';
     MeaningsModule,
     ExamplesModule,
     LinksModule,
+    AiModule.forRoot({
+      isGlobal: true,
+      models: {
+        default: google('gemini-3.5-flash-lite'),
+      },
+      defaults: { timeout: '20s', retry: { attempts: 2 } },
+    }),
   ],
   controllers: [AppController],
   providers: [

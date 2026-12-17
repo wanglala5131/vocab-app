@@ -10,9 +10,17 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiConflictResponse, ApiNotFoundResponse } from '@nestjs/swagger';
+import {
+  ApiBadGatewayResponse,
+  ApiConflictResponse,
+  ApiNotFoundResponse,
+  ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
+} from '@nestjs/swagger';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
+import { AiFillService } from './ai-fill.service.js';
+import { AiFillDto } from './dto/ai-fill.dto.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { GetRandomWordsDto } from './dto/get-random-words.dto.js';
 import { GetWordsDto } from './dto/get-words.dto.js';
@@ -21,7 +29,10 @@ import { WordsService } from './words.service.js';
 
 @Controller('words')
 export class WordsController {
-  constructor(private readonly wordsService: WordsService) {}
+  constructor(
+    private readonly wordsService: WordsService,
+    private readonly aiFillService: AiFillService,
+  ) {}
 
   /**
    * 列出單字
@@ -41,6 +52,19 @@ export class WordsController {
   @ApiConflictResponse({ description: '同一個語言已經有這個字' })
   createWord(@Body() word: CreateWordDto) {
     return this.wordsService.createWord(word);
+  }
+  /**
+   * AI 補字
+   *
+   * @remarks 請 AI 產生讀音、意思、例句等建議內容。只回傳，不會存進資料庫；確認後再用 POST /words 新增
+   */
+  @Post('ai-fill')
+  @HttpCode(200)
+  @ApiTooManyRequestsResponse({ description: 'AI 額度用完' })
+  @ApiBadGatewayResponse({ description: 'AI 回答的格式不對' })
+  @ApiServiceUnavailableResponse({ description: 'AI 太忙、逾時或連不上' })
+  aiFill(@Body() body: AiFillDto) {
+    return this.aiFillService.fill(body);
   }
   /**
    * 隨機抽單字
