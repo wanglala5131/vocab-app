@@ -16,6 +16,13 @@
   flex: 1;
 }
 
+// 意思很長時換行的是意思，狀態和日期維持一行
+.status,
+.date {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .word {
   font: var(--mat-sys-title-medium);
   color: var(--mat-sys-on-surface);
@@ -34,20 +41,35 @@
   line-height: 1.8rem;
 }
 
+// 批改結果：淺色底＋左邊主色線，跟原句分得開
+.review {
+  margin: 8px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--mat-sys-primary);
+  border-radius: 0 8px 8px 0;
+  background: var(--mat-sys-surface-container);
+}
+
 .line {
   display: flex;
   gap: 12px;
   margin: 4px 0;
-  line-height: 1.6rem;
+  font-size: 1.125rem;
+  line-height: 1.8rem;
 }
 
+// 標籤用主色、粗體，一眼看出是哪一行
 .label {
   flex-shrink: 0;
   width: 3.5em;
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
 }
 
 .correct {
+  margin: 4px 0;
+  font-weight: 700;
   color: var(--mat-sys-tertiary);
 }
 
@@ -59,12 +81,18 @@
 }
 
 .right {
-  background: color-mix(in srgb, #3f7d4e 18%, transparent);
+  background: color-mix(in srgb, #3f7d4e 28%, transparent);
   font-weight: 700;
+  color: #2f6b3d;
 }
 
 details {
   margin-top: 8px;
+}
+
+// 在「更自然」那行底下，跟句子對齊
+.natural-explanation {
+  margin: 0 0 4px calc(3.5em + 12px);
 }
 
 summary {

@@ -17,6 +17,7 @@ export const pending: Practice = {
   reviewedBy: null,
   correctedSentence: null,
   naturalSentence: null,
+  naturalExplanation: null,
   createdAt: '2026-12-18T03:00:00.000Z',
   reviewedAt: null,
   meaning: null,
@@ -29,6 +30,7 @@ export const reviewed: Practice = {
   reviewedBy: 'ai',
   correctedSentence: '昨日は雨が降りました。',
   naturalSentence: '昨日は雨だった。',
+  naturalExplanation: '- 口語比較常用だった',
   reviewedAt: '2026-12-18T03:01:00.000Z',
   errors: [
     {
@@ -95,7 +97,10 @@ describe('PracticeItem', () => {
       '降りました',
     ]);
     expect(el.textContent).toContain('昨日は雨だった。');
-    const details = el.querySelector('details')!;
+    const natural = el.querySelector<HTMLDetailsElement>('.natural-explanation')!;
+    expect(natural.open).toBe(false);
+    expect(natural.textContent).toContain('口語比較常用だった');
+    const details = el.querySelector<HTMLDetailsElement>('details:not(.natural-explanation)')!;
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')?.textContent).toContain('2 個錯誤：助詞、其他');
     expect(details.textContent).toContain('AI：grammar');
@@ -104,7 +109,7 @@ describe('PracticeItem', () => {
   it('correct sentence: says so', () => {
     const { el } = render({ ...reviewed, errors: [] });
     expect(el.textContent).toContain('完全正確');
-    expect(el.querySelector('details')).toBeNull();
+    expect(el.querySelector('details:not(.natural-explanation)')).toBeNull();
   });
 
   it('AI review: shows progress, then emits the reviewed practice', () => {

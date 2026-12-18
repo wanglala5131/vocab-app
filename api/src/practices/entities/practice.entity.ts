@@ -50,6 +50,10 @@ export class Practice {
   @Column({ name: 'natural_sentence', type: 'text', nullable: true })
   naturalSentence: string | null;
 
+  /** 為什麼更自然的說法比較自然。有它就一定有 naturalSentence */
+  @Column({ name: 'natural_explanation', type: 'text', nullable: true })
+  naturalExplanation: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
   createdAt: Date;
 

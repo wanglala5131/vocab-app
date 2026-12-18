@@ -9,6 +9,13 @@ export const aiReviewSchema = z.object({
     .string()
     .nullable()
     .describe('更自然的說法。已經很自然就填 null'),
+  naturalExplanation: z
+    .string()
+    .min(1)
+    .nullable()
+    .describe(
+      '為什麼更自然的說法比較自然，用台灣繁體中文，一點一行，每行用「- 」開頭。naturalSentence 是 null 就填 null',
+    ),
   errors: z
     .array(
       z.object({

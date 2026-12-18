@@ -19,8 +19,9 @@ import { PracticesService } from './practices.service.js';
 const COMMON_INSTRUCTIONS = `你是幫台灣人學英文和日文的老師。使用者會給你一個他自己造的句子，請批改。
 - correctedSentence：只改錯的地方，不要整句重寫。完全正確就照抄原句
 - naturalSentence：母語者會怎麼說。原句已經很自然就填 null
+- naturalExplanation：說明 naturalSentence 為什麼比較自然（跟原句差在哪）。naturalSentence 是 null 就填 null
 - errors：一個錯誤只能有一種類型。同一個地方有兩種問題就拆成兩個，例如 have went → has gone 拆成 have → has（agreement）和 went → gone
-- explanation 用台灣的繁體中文，一點一行，每行用「- 」開頭
+- explanation、naturalExplanation 用台灣的繁體中文，一點一行，每行用「- 」開頭
 - 完全正確時 errors 是空陣列`;
 
 const LANGUAGE_INSTRUCTIONS: Record<WordLanguage, string> = {
@@ -76,6 +77,10 @@ export class AiReviewService {
       {
         correctedSentence: result.correctedSentence,
         naturalSentence: result.naturalSentence,
+        // 沒有更自然的說法卻有說明，資料庫的 CHECK 會擋，整個批改存不進去，所以丟掉說明
+        naturalExplanation: result.naturalSentence
+          ? result.naturalExplanation
+          : null,
         errors: result.errors.map((error) => ({
           original: error.original,
           correction: error.correction,

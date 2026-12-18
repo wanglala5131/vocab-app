@@ -29,6 +29,8 @@ export interface Practice {
   reviewedBy: ReviewedBy | null;
   correctedSentence: string | null;
   naturalSentence: string | null;
+  /** 為什麼更自然的說法比較自然。有它就一定有 naturalSentence */
+  naturalExplanation: string | null;
   createdAt: string;
   reviewedAt: string | null;
   /** 練習時指定的意思，沒指定是 null。不含例句 */
@@ -58,6 +60,8 @@ export interface CreatePracticeRequest {
 export interface ReviewRequest {
   correctedSentence: string;
   naturalSentence?: string;
+  /** 要有 naturalSentence 才能送 */
+  naturalExplanation?: string;
   errors: {
     original: string;
     correction: string;

@@ -14,6 +14,8 @@ import { AppModule } from './../src/app.module.js';
 const firstReview = {
   correctedSentence: '雨が降っています。',
   naturalSentence: null,
+  // AI 不照指示：沒有更自然的說法卻給了說明 → 丟掉
+  naturalExplanation: '- 多的說明',
   errors: [
     {
       original: 'を',
@@ -39,6 +41,7 @@ const firstReview = {
 const secondReview = {
   correctedSentence: '雨が降っている。',
   naturalSentence: '雨が降ってるね。',
+  naturalExplanation: '- 口語會說「降ってる」',
   errors: [
     {
       original: 'を',
@@ -103,6 +106,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
       reviewedBy: 'ai',
       correctedSentence: '雨が降っています。',
       naturalSentence: null,
+      naturalExplanation: null,
     });
     expect(res.body.reviewedAt).not.toBeNull();
     expect(
@@ -163,6 +167,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
     expect(res.body).toMatchObject({
       correctedSentence: '雨が降っている。',
       naturalSentence: '雨が降ってるね。',
+      naturalExplanation: '- 口語會說「降ってる」',
     });
     const [practice] = await getPractices();
     expect(practice.errors).toHaveLength(1);

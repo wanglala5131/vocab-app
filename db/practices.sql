@@ -9,6 +9,8 @@ CREATE TABLE practices (
     reviewed_by VARCHAR(255) CHECK (reviewed_by IN ('ai', 'manual')),
     corrected_sentence TEXT,
     natural_sentence TEXT,
+    -- 為什麼更自然的說法比較自然。自己填批改時可以不寫
+    natural_explanation TEXT CHECK (natural_explanation <> ''),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     reviewed_at TIMESTAMPTZ,
     CHECK (
@@ -17,5 +19,12 @@ CREATE TABLE practices (
         OR
         (status = 'reviewed'
             AND (reviewed_at, corrected_sentence, reviewed_by) IS NOT NULL)
-    )
+    ),
+    -- 有說明就要有更自然的說法
+    CHECK (NOT (natural_explanation IS NOT NULL AND natural_sentence IS NULL))
 );
+
+-- 2026-12-18 加上更自然的說法的說明（開發、測試資料庫都跑過）：
+-- ALTER TABLE practices
+--   ADD COLUMN natural_explanation text CHECK (natural_explanation <> ''),
+--   ADD CHECK (NOT (natural_explanation IS NOT NULL AND natural_sentence IS NULL));

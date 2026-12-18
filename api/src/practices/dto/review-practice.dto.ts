@@ -7,6 +7,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -44,8 +45,19 @@ export class ReviewPracticeDto {
   /** 更自然的說法 */
   @IsString()
   @IsNotEmpty()
-  @IsOptional()
+  // 選填，但有說明時一定要有（資料庫的 CHECK 也會擋）
+  @ValidateIf(
+    (review: ReviewPracticeDto) =>
+      review.naturalSentence !== undefined ||
+      review.naturalExplanation !== undefined,
+  )
   naturalSentence?: string;
+
+  /** 為什麼更自然的說法比較自然。要有 naturalSentence 才能填 */
+  @IsString()
+  @IsNotEmpty()
+  @IsOptional()
+  naturalExplanation?: string;
 
   /** 錯誤，完全正確就是空陣列 */
   @IsArray()

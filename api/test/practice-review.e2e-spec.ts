@@ -100,6 +100,23 @@ describe('practice review and error stats (e2e)', () => {
       expect(res.body.errors[0].errorType).toBe('agreement');
     });
 
+    it('natural sentence with its explanation', async () => {
+      const id = await createPractice(WordLanguage.En);
+      const res = await request(server())
+        .put(`/practices/${id}/review`)
+        .send({
+          correctedSentence: 'x',
+          naturalSentence: 'y',
+          naturalExplanation: '- why',
+          errors: [],
+        })
+        .expect(200);
+      expect(res.body).toMatchObject({
+        naturalSentence: 'y',
+        naturalExplanation: '- why',
+      });
+    });
+
     it('error type of another language: 409, nothing saved', async () => {
       const id = await createPractice(WordLanguage.En);
 
@@ -120,6 +137,14 @@ describe('practice review and error stats (e2e)', () => {
       ],
       ['missing corrected sentence', { errors: [] }],
       ['errors is not an array', { correctedSentence: 'x', errors: 'tense' }],
+      [
+        'explanation without a natural sentence',
+        { correctedSentence: 'x', naturalExplanation: '- why', errors: [] },
+      ],
+      [
+        'empty natural sentence',
+        { correctedSentence: 'x', naturalSentence: '', errors: [] },
+      ],
     ])('%s: 400', async (_, body) => {
       const id = await createPractice(WordLanguage.En);
       await request(server())

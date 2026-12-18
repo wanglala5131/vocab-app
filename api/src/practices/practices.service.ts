@@ -27,6 +27,7 @@ import {
 export interface Review {
   correctedSentence: string;
   naturalSentence: string | null;
+  naturalExplanation: string | null;
   errors: {
     original: string;
     correction: string;
@@ -109,6 +110,7 @@ export class PracticesService {
       {
         correctedSentence: body.correctedSentence,
         naturalSentence: body.naturalSentence ?? null,
+        naturalExplanation: body.naturalExplanation ?? null,
         errors: body.errors.map((error) => ({
           original: error.original,
           correction: error.correction,
@@ -138,6 +140,7 @@ export class PracticesService {
         reviewedBy,
         correctedSentence: review.correctedSentence,
         naturalSentence: review.naturalSentence,
+        naturalExplanation: review.naturalExplanation,
         reviewedAt: new Date(),
       });
 

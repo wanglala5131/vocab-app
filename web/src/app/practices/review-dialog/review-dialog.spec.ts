@@ -50,6 +50,7 @@ describe('ReviewDialog', () => {
     expect(req.request.body).toEqual({
       correctedSentence: '昨日は雨を降りました。',
       naturalSentence: undefined,
+      naturalExplanation: undefined,
       errors: [],
     });
     req.flush(reviewed);
@@ -90,11 +91,21 @@ describe('ReviewDialog', () => {
     expect(http.expectOne(url).request.body).toMatchObject({
       correctedSentence: '昨日は雨が降りました。',
       naturalSentence: '昨日は雨だった。',
+      naturalExplanation: '- 口語比較常用だった',
       errors: [
         { original: 'を', errorType: 'particle', explanation: '- 降る的主詞用が' },
         { original: '降りました', errorType: 'other', explanation: undefined },
       ],
     });
+  });
+
+  it('explanation without a natural sentence: nothing is sent', () => {
+    const { fixture, el, type, button } = render(pending);
+    type('textarea[formcontrolname=naturalExplanation]', '- why');
+    button('儲存').click();
+    fixture.detectChanges();
+    http.expectNone(url);
+    expect(el.textContent).toContain('要先填更自然的說法');
   });
 
   it('save fails: stays open and shows why', () => {

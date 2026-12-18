@@ -23,24 +23,33 @@
 </p>
 
 @if (reviewed()) {
-  @if (p.errors.length === 0) {
-    <p class="correct">完全正確</p>
-  } @else {
-    <p class="line">
-      <span class="label">改正</span>
-      <span>
-        @for (segment of corrected(); track $index) {
-          <span [class.right]="segment.marked">{{ segment.text }}</span>
-        }
-      </span>
-    </p>
-  }
-  @if (p.naturalSentence) {
-    <p class="line">
-      <span class="label">更自然</span>
-      <span>{{ p.naturalSentence }}</span>
-    </p>
-  }
+  <!-- 批改的結果放在一個區塊裡，跟自己寫的原句分開 -->
+  <div class="review">
+    @if (p.errors.length === 0) {
+      <p class="correct">完全正確</p>
+    } @else {
+      <p class="line">
+        <span class="label">改正</span>
+        <span>
+          @for (segment of corrected(); track $index) {
+            <span [class.right]="segment.marked">{{ segment.text }}</span>
+          }
+        </span>
+      </p>
+    }
+    @if (p.naturalSentence) {
+      <p class="line">
+        <span class="label">更自然</span>
+        <span>{{ p.naturalSentence }}</span>
+      </p>
+      @if (p.naturalExplanation) {
+        <details class="natural-explanation">
+          <summary>為什麼比較自然</summary>
+          <div class="explanation">{{ p.naturalExplanation }}</div>
+        </details>
+      }
+    }
+  </div>
 
   @if (p.errors.length > 0) {
     <!-- 說明可能很長，預設收合 -->

@@ -15,6 +15,14 @@
       <textarea matInput formControlName="naturalSentence" rows="2"></textarea>
     </mat-form-field>
 
+    <mat-form-field>
+      <mat-label>為什麼比較自然（選填）</mat-label>
+      <textarea matInput formControlName="naturalExplanation" rows="2"></textarea>
+      @if (explanationWithoutSentence()) {
+        <mat-hint class="error">要先填更自然的說法</mat-hint>
+      }
+    </mat-form-field>
+
     <h3>錯誤</h3>
     <div formArrayName="errors">
       @for (error of errors.controls; track error; let i = $index) {

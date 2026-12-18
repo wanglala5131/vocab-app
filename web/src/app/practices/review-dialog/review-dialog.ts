@@ -66,6 +66,7 @@ export class ReviewDialog {
       notBlank,
     ],
     naturalSentence: [this.data.practice.naturalSentence ?? ''],
+    naturalExplanation: [this.data.practice.naturalExplanation ?? ''],
     errors: this.fb.array(this.data.practice.errors.map((error) => this.errorForm(error))),
   });
 
@@ -84,8 +85,13 @@ export class ReviewDialog {
     this.errors.removeAt(index);
   }
 
+  /** 寫了說明，就要有更自然的說法（後端也會擋） */
+  protected readonly explanationWithoutSentence = signal(false);
+
   protected save(): void {
-    if (this.form.invalid) {
+    const { naturalSentence, naturalExplanation } = this.form.getRawValue();
+    this.explanationWithoutSentence.set(!!naturalExplanation.trim() && !naturalSentence.trim());
+    if (this.form.invalid || this.explanationWithoutSentence()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -94,6 +100,7 @@ export class ReviewDialog {
     const body: ReviewRequest = {
       correctedSentence: value.correctedSentence.trim(),
       naturalSentence: value.naturalSentence.trim() || undefined,
+      naturalExplanation: value.naturalExplanation.trim() || undefined,
       errors: value.errors.map((error) => ({
         original: error.original.trim(),
         correction: error.correction.trim(),
