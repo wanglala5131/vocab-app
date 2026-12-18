@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { Meaning, Word } from '../words/entities/word.entity.js';
+import { Practice, PracticeError } from './entities/practice.entity.js';
+import { PracticesController } from './practices.controller.js';
+import { PracticesService } from './practices.service.js';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([Practice, PracticeError, Word, Meaning])],
+  controllers: [PracticesController],
+  providers: [PracticesService],
+})
+export class PracticesModule {}
