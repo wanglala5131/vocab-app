@@ -167,6 +167,7 @@
 - **錯誤的說明用台灣繁體中文、列點寫**；改正後的句子和更自然的說法用該語言。說明可能很長，畫面上**預設收合**，點開才看
 - AI 批改（2026-12-18 決定）：AI 回 `correctedSentence`（只改錯的地方；**完全正確就照抄原句**，所以一律有值，「完全正確」只看錯誤是不是空陣列）、`naturalSentence`（已經很自然就是 null）、`errors`。`errorType` 收任何字串，不用 enum：清單外的不算格式錯誤，程式歸到 `other`、原本的存進 `ai_error_type`。有指定意思但句子用的是別的意思：當成一個 `word-choice` 錯誤。呼叫 AI 的錯誤處理跟 AI 補字共用（`common/ai-errors.ts`）
 - 自己填批改（2026-12-18 決定）：`PUT /practices/:id/review`，送整份批改（取代舊的，所以用 `PUT`），`reviewed_by` 存 `manual`。錯誤類型要在這個字的語言的清單裡，不在回 409（跟詞性一樣）。**說明可以不寫**（顯而易見的錯誤），`explanation` 拿掉 `NOT NULL`。存的方式跟 AI 批改共用 `saveReview`
+- 更自然的說法的說明（2026-12-18 決定）：`practices.natural_explanation`，AI 和自己填都可以有（自己填是選填）。有說明就一定要有更自然的說法（`CHECK`）。畫面上預設收合
 - 錯誤統計（2026-12-18 決定）：`GET /practices/error-stats?language=&days=30`（1–365），回 `[{ errorType, count }]`，多的排前面。「最近幾天」看**寫句子的時間**（`created_at`），不看批改時間，再批改舊句子不會被算進最近
 - 步驟：設計 → 建表＋寫一句＋列出練習 → AI 批改（存批改用交易）→ 自己填批改＋錯誤統計 → 前端 → 收尾
 
