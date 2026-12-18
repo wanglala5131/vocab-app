@@ -1,6 +1,6 @@
 # vocab-app 設計文件
 
-> 狀態：**第 5 階段進行中**（最後更新：2026-12-17）
+> 狀態：**第 6 階段進行中**（最後更新：2026-12-18）
 
 ## 目標
 
@@ -152,6 +152,19 @@
 - 也可以不用 AI，自己填批改內容（例如從別的地方拿到的修改），**分別填進跟 AI 一樣的欄位**
 - AI 批改失敗（次數上限、逾時）時，句子還在，狀態維持「等待批改」，之後可以再點一次
 - 要求 Gemini **照固定格式（JSON）回覆**，分欄位存：改過的句子、錯誤和說明、更自然的說法。後端要檢查格式，不對就重試或回報失敗
+
+**第 6 階段的設計（2026-12-18 決定）**
+- 範圍：自己選字練習，兩個入口（可以選要練哪個意思）。每天自動出題是第 11 階段
+  - 單字頁：看完一個字，在頁面下方寫造句
+  - 練習頁：勾選好幾個字，一個接一個寫，像單字卡那樣。畫面細節到第 5 步前端再定
+  - 兩個入口後端一樣，都是 `POST /practices` 帶 `wordId`
+  - 意思**可以不指定**（有的字沒有意思、有的字不需要）。有指定時，AI 批改會一起檢查意思有沒有用對。練習的句子都放在單字頁的「練習過的句子」，有指定的在前面標出意思，不會放進那個意思的例句
+- `practices`（練習紀錄）：`word_id`（`CASCADE`）、`meaning_id`（可空白，`CASCADE`）、`sentence`、`status`（`pending`／`reviewed`）、`reviewed_by`（`ai`／`manual`）、`corrected_sentence`、`natural_sentence`（可空白）、`created_at`、`reviewed_at`。不放 `user_id`，屬於誰從 `word` 看，跟 `meanings` 一樣
+- `practice_errors`：`practice_id`（`CASCADE`）、`original`、`correction`、`explanation`、`error_type`（固定清單）、`ai_error_type`（AI 給的類型不在清單裡時，存原本的）
+- API：`POST /practices`（寫一句，201）、`POST /practices/:id/ai-review`（AI 批改，失敗時狀態不變，回 429／502／503）、`PUT /practices/:id/review`（自己填批改）、`GET /words/:id/practices`、`GET /practices/error-stats?language=&days=30`、`DELETE /practices/:id`
+- **可以再批改**：AI 再批一次或自己改，都用新的批改取代舊的。刪掉舊的錯誤、存新的、更新練習，在同一個交易裡完成
+- **錯誤的說明用台灣繁體中文、列點寫**；改正後的句子和更自然的說法用該語言。說明可能很長，畫面上**預設收合**，點開才看
+- 步驟：設計 → 建表＋寫一句＋列出練習 → AI 批改（存批改用交易）→ 自己填批改＋錯誤統計 → 前端 → 收尾
 
 **常犯錯誤統計**
 - 一次批改可以有多個錯誤（一對多）。每個錯誤記：原本寫的部分、改正的寫法、說明、**錯誤類型**
