@@ -5,10 +5,7 @@ import { ALL_PARTS_OF_SPEECH } from '../meanings/part-of-speech.js';
 export const aiFillSchema = z.object({
   phonetic: z.string().nullable().describe('英文的 IPA 音標，例如 /rʌn/'),
   reading: z.string().nullable().describe('日文的讀音，只用假名，例如 あめ'),
-  conjugation: z
-    .string()
-    .nullable()
-    .describe('動詞變化，一行文字。不是動詞就填 null'),
+  conjugation: z.string().nullable().describe('動詞變化。不是動詞就填 null'),
   notes: z.string().nullable().describe('筆記。沒有需要寫的就填 null'),
   meanings: z
     .array(
