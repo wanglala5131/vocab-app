@@ -55,7 +55,7 @@ export class PracticesService {
     });
   }
 
-  private async getPractice(id: number): Promise<Practice> {
+  async getPractice(id: number): Promise<Practice> {
     const practice = await this.practiceRepository.findOne({
       where: { id, word: { userId: CURRENT_USER_ID } },
       relations: { meaning: true, errors: true },

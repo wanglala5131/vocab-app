@@ -1,17 +1,10 @@
-import { AiModelError, AiOutputError, AiService } from '@nestjs/ai';
-import {
-  BadGatewayException,
-  HttpException,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { ResilienceTimeoutError } from '@nestjs/resilience';
+import { AiService } from '@nestjs/ai';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { APICallError } from 'ai';
 import { Repository } from 'typeorm';
 
+import { throwAiError } from '../common/ai-errors.js';
 import {
   EN_PARTS_OF_SPEECH,
   JA_PARTS_OF_SPEECH,
@@ -124,28 +117,7 @@ export class AiFillService {
       this.logger.warn(
         `AI fill failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-      if (error instanceof AiModelError) {
-        if (
-          error.cause instanceof APICallError &&
-          (error.cause.statusCode ?? 500) >= 500
-        ) {
-          throw new ServiceUnavailableException(
-            'AI is unavailable, please try again later',
-          );
-        }
-        if (
-          error.cause instanceof APICallError &&
-          error.cause.statusCode === 429
-        ) {
-          throw new HttpException('AI quota exceeded', 429);
-        }
-        if (error.cause instanceof ResilienceTimeoutError) {
-          throw new ServiceUnavailableException('AI took too long to respond');
-        }
-      } else if (error instanceof AiOutputError) {
-        throw new BadGatewayException('AI returned an invalid answer');
-      }
-      throw error;
+      throwAiError(error);
     }
   }
 }
