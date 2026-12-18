@@ -2,18 +2,13 @@ import { AiService } from '@nestjs/ai';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { throwAiError } from '../common/ai-errors.js';
 import { CURRENT_USER_ID } from '../common/constants.js';
 import { WordLanguage } from '../words/entities/word.entity.js';
 import { aiReviewSchema, type AiReviewResult } from './ai-review.schema.js';
-import {
-  Practice,
-  PracticeError,
-  PracticeStatus,
-  ReviewedBy,
-} from './entities/practice.entity.js';
+import { Practice, ReviewedBy } from './entities/practice.entity.js';
 import {
   EN_ERROR_TYPES,
   JA_ERROR_TYPES,
@@ -42,7 +37,6 @@ export class AiReviewService {
     private readonly practicesService: PracticesService,
     @InjectRepository(Practice)
     private practiceRepository: Repository<Practice>,
-    private dataSource: DataSource,
   ) {}
 
   async review(id: number) {
@@ -76,29 +70,21 @@ export class AiReviewService {
       throwAiError(error);
     }
 
-    // 再批改時，新的批改取代舊的。三步要一起成功，不然會變成「已批改」卻少了錯誤
-    await this.dataSource.transaction(async (manager) => {
-      await manager.delete(PracticeError, { practice: { id } });
-
-      await manager.update(Practice, id, {
-        status: PracticeStatus.Reviewed,
-        reviewedBy: ReviewedBy.Ai,
+    // 類型不在這個語言的清單裡就歸到 other（自己填批改則是直接擋掉）
+    await this.practicesService.saveReview(
+      id,
+      {
         correctedSentence: result.correctedSentence,
         naturalSentence: result.naturalSentence,
-        reviewedAt: new Date(),
-      });
-
-      await manager.save(
-        PracticeError,
-        result.errors.map((error) => ({
-          practice: { id },
+        errors: result.errors.map((error) => ({
           original: error.original,
           correction: error.correction,
           explanation: error.explanation,
           ...normalizeErrorType(word.language, error.errorType),
         })),
-      );
-    });
+      },
+      ReviewedBy.Ai,
+    );
 
     return this.practicesService.getPractice(id);
   }

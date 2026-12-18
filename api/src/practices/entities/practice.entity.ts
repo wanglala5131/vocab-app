@@ -79,9 +79,9 @@ export class PracticeError {
   @Column({ type: 'text' })
   correction: string;
 
-  /** 台灣繁體中文，一點一行 */
-  @Column({ type: 'text' })
-  explanation: string;
+  /** 台灣繁體中文，一點一行。自己填批改時可以不寫 */
+  @Column({ type: 'text', nullable: true })
+  explanation: string | null;
 
   /** 見 practices/error-types.ts */
   @Column({ name: 'error_type', type: 'varchar' })

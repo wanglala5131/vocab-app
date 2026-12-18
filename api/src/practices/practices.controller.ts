@@ -1,14 +1,18 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
   ParseIntPipe,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadGatewayResponse,
+  ApiConflictResponse,
   ApiNotFoundResponse,
   ApiServiceUnavailableResponse,
   ApiTooManyRequestsResponse,
@@ -17,6 +21,8 @@ import {
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
 import { AiReviewService } from './ai-review.service.js';
 import { CreatePracticeDto } from './dto/create-practice.dto.js';
+import { ErrorStatsQueryDto } from './dto/error-stats-query.dto.js';
+import { ReviewPracticeDto } from './dto/review-practice.dto.js';
 import { PracticesService } from './practices.service.js';
 
 @Controller()
@@ -53,10 +59,43 @@ export class PracticesController {
   }
 
   /**
+   * 自己填批改
+   *
+   * @remarks 例如從別的地方拿到的修改。新的批改取代舊的
+   */
+  @Put('/practices/:id/review')
+  @ApiNotFoundResponse({ description: '找不到這句練習' })
+  @ApiConflictResponse({ description: '錯誤類型不能用在這個字的語言' })
+  reviewManually(
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() body: ReviewPracticeDto,
+  ) {
+    return this.practicesService.reviewManually(id, body);
+  }
+
+  /**
+   * 錯誤統計
+   *
+   * @remarks 最近 days 天寫的句子裡，每種錯誤犯了幾次，多的排前面。只算有錯誤的類型
+   */
+  @Get('/practices/error-stats')
+  getErrorStats(@Query() { language, days }: ErrorStatsQueryDto) {
+    return this.practicesService.getErrorStats(language, days);
+  }
+
+  /**
    * 列出一個字的練習
    *
    * @remarks 包含每一句的錯誤
    */
+  /** 刪除一句練習，它的錯誤一起刪掉 */
+  @Delete('/practices/:id')
+  @HttpCode(204)
+  @ApiNotFoundResponse({ description: '找不到這句練習' })
+  deletePractice(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
+    return this.practicesService.deletePractice(id);
+  }
+
   @Get('/words/:wordId/practices')
   @ApiNotFoundResponse({ description: '找不到這個單字' })
   getWordPractices(@Param('wordId', ParseIntPipe, IdRangePipe) wordId: number) {

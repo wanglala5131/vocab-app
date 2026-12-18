@@ -53,3 +53,14 @@ export function normalizeErrorType(
   }
   return { errorType: 'other', aiErrorType: trimmedAiType };
 }
+
+/** 這個錯誤類型能不能用在這個語言。自己填批改時用，不在清單就擋（AI 批改則是歸到 other） */
+export function isErrorTypeAllowed(
+  language: WordLanguage,
+  errorType: string,
+): boolean {
+  return ERROR_TYPES_BY_LANGUAGE[language].includes(errorType);
+}
+
+export const ERROR_TYPE_LANGUAGE_MESSAGE =
+  "Error type is not allowed for this word's language";
