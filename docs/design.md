@@ -164,6 +164,7 @@
 - API：`POST /practices`（寫一句，201）、`POST /practices/:id/ai-review`（AI 批改，失敗時狀態不變，回 429／502／503）、`PUT /practices/:id/review`（自己填批改）、`GET /words/:id/practices`、`GET /practices/error-stats?language=&days=30`、`DELETE /practices/:id`
 - **可以再批改**：AI 再批一次或自己改，都用新的批改取代舊的。刪掉舊的錯誤、存新的、更新練習，在同一個交易裡完成
 - **錯誤的說明用台灣繁體中文、列點寫**；改正後的句子和更自然的說法用該語言。說明可能很長，畫面上**預設收合**，點開才看
+- AI 批改（2026-12-18 決定）：AI 回 `correctedSentence`（只改錯的地方；**完全正確就照抄原句**，所以一律有值，「完全正確」只看錯誤是不是空陣列）、`naturalSentence`（已經很自然就是 null）、`errors`。`errorType` 收任何字串，不用 enum：清單外的不算格式錯誤，程式歸到 `other`、原本的存進 `ai_error_type`。有指定意思但句子用的是別的意思：當成一個 `word-choice` 錯誤。呼叫 AI 的錯誤處理跟 AI 補字共用（`common/ai-errors.ts`）
 - 步驟：設計 → 建表＋寫一句＋列出練習 → AI 批改（存批改用交易）→ 自己填批改＋錯誤統計 → 前端 → 收尾
 
 **常犯錯誤統計**
