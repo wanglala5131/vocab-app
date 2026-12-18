@@ -60,7 +60,7 @@ describe('AiFillService.fill', () => {
     new AiModelError([
       { model: { provider: 'google', modelId: 'test' }, attempt: 1, error },
     ]);
-  const repository = { findOne: vi.fn(), save: vi.fn() };
+  const repository = { findOne: vi.fn(), upsert: vi.fn() };
   const serviceWith = (generateObject: () => Promise<unknown>) =>
     new AiFillService(
       { generateObject } as unknown as AiService,
@@ -69,7 +69,7 @@ describe('AiFillService.fill', () => {
 
   beforeEach(() => {
     repository.findOne.mockReset().mockResolvedValue(null);
-    repository.save.mockReset().mockResolvedValue(undefined);
+    repository.upsert.mockReset().mockResolvedValue(undefined);
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => {
@@ -79,7 +79,11 @@ describe('AiFillService.fill', () => {
   it('returns the request fields together with the AI result', async () => {
     const service = serviceWith(() => Promise.resolve({ object: result }));
     await expect(service.fill(body)).resolves.toEqual({ ...body, ...result });
-    expect(repository.save).toHaveBeenCalledWith({ ...body, result });
+    expect(repository.upsert).toHaveBeenCalledWith({ ...body, result }, [
+      'word',
+      'language',
+      'type',
+    ]);
   });
 
   it('cached: returns the saved result without asking AI', async () => {
@@ -95,8 +99,22 @@ describe('AiFillService.fill', () => {
     expect(generateObject).not.toHaveBeenCalled();
   });
 
+  it('refetch: asks AI even when cached', async () => {
+    repository.findOne.mockResolvedValue({
+      ...body,
+      result: { ...result, notes: 'old' },
+    });
+    const generateObject = vi.fn().mockResolvedValue({ object: result });
+    const service = serviceWith(generateObject);
+    await expect(service.fill(body, true)).resolves.toEqual({
+      ...body,
+      ...result,
+    });
+    expect(generateObject).toHaveBeenCalledTimes(1);
+  });
+
   it('saving the cache fails: still returns the AI result', async () => {
-    repository.save.mockRejectedValue(new Error('duplicate key'));
+    repository.upsert.mockRejectedValue(new Error('connection lost'));
     const service = serviceWith(() => Promise.resolve({ object: result }));
     await expect(service.fill(body)).resolves.toEqual({ ...body, ...result });
   });
@@ -111,7 +129,7 @@ describe('AiFillService.fill', () => {
   ])('%s: responds with the matching status', async (_name, error, status) => {
     const service = serviceWith(() => Promise.reject(error));
     await expect(service.fill(body)).rejects.toMatchObject({ status });
-    expect(repository.save).not.toHaveBeenCalled();
+    expect(repository.upsert).not.toHaveBeenCalled();
   });
 
   it('rethrows errors it does not recognize, such as a wrong API key', async () => {

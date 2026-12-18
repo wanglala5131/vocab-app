@@ -1,3 +1,8 @@
+// 「重新產生」靠左，跟「取消」「填入」分開
+.refetch {
+  margin-right: auto;
+}
+
 // modal 的標題不要全域 h2 左邊那條直線
 h2 {
   border-left: none;

@@ -126,6 +126,24 @@ describe('AiFillDialog', () => {
     expect(el.textContent).toContain('空から降る水');
   });
 
+  it('refetch: asks again without the cache and re-chooses from the new answer', async () => {
+    const { fixture, page, el } = render();
+    http.expectOne(url).flush(response);
+    await fixture.whenStable();
+    page['toggleField']('reading');
+
+    const refetch = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('重新產生'),
+    );
+    refetch?.click();
+    TestBed.tick();
+    http.expectOne(`${url}?refetch=true`).flush({ ...response, reading: 'あめー' });
+    await fixture.whenStable();
+
+    expect(el.textContent).toContain('あめー');
+    expect([...page['selectedFields']()]).toEqual(['reading', 'notes']);
+  });
+
   it('closing while waiting cancels the request', () => {
     const { fixture } = render();
     const req = http.expectOne(url);

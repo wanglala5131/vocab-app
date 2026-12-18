@@ -53,8 +53,9 @@ export class WordsApi {
     return this.http.post<WordDetail>(this.baseUrl, body);
   }
 
-  /** 請 AI 產生建議的內容，不會新增單字 */
-  aiFill(body: AiFillRequest): Observable<AiFillResponse> {
-    return this.http.post<AiFillResponse>(`${this.baseUrl}/ai-fill`, body);
+  /** 請 AI 產生建議的內容，不會新增單字。refetch 為 true 時不用快取，重問 AI 並取代快取 */
+  aiFill(body: AiFillRequest, refetch = false): Observable<AiFillResponse> {
+    const params = refetch ? new HttpParams().set('refetch', true) : undefined;
+    return this.http.post<AiFillResponse>(`${this.baseUrl}/ai-fill`, body, { params });
   }
 }

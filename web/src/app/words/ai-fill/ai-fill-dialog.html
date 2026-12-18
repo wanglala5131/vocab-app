@@ -61,6 +61,10 @@
 </mat-dialog-content>
 
 <mat-dialog-actions align="end">
+  @if (result.hasValue() && !result.isLoading()) {
+    <!-- 放最左邊，跟「取消」「填入」分開 -->
+    <button class="refetch" mat-button type="button" (click)="refetch()">重新產生</button>
+  }
   <button mat-button type="button" mat-dialog-close>取消</button>
   @if (result.error()) {
     <button mat-flat-button type="button" (click)="result.reload()">再試一次</button>

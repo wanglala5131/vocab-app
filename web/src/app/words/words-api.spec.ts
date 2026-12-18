@@ -72,4 +72,9 @@ describe('WordsApi', () => {
     expect(req.request.body).toEqual(body);
     req.flush({});
   });
+
+  it('aiFill with refetch: sends ?refetch=true', () => {
+    api.aiFill({ word: '雨', language: 'ja', type: 'word' }, true).subscribe();
+    http.expectOne(`${baseUrl}/ai-fill?refetch=true`).flush({});
+  });
 });

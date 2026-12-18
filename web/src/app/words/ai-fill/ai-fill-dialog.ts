@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -42,11 +42,15 @@ export class AiFillDialog {
   private readonly dialogRef = inject<MatDialogRef<AiFillDialog, AiFillSelection>>(MatDialogRef);
   protected readonly data = inject<AiFillDialogData>(MAT_DIALOG_DATA);
 
+  /** 按了幾次「重新產生」。每按一次數字就變，resource 會重新送請求 */
+  private readonly refetchCount = signal(0);
+
   /** modal 關掉時元件會被銷毀，還沒回來的請求會自動取消 */
   protected readonly result = rxResource({
-    stream: () => {
+    params: () => this.refetchCount(),
+    stream: ({ params: count }) => {
       const { word, language, type } = this.data;
-      return this.api.aiFill({ word, language, type });
+      return this.api.aiFill({ word, language, type }, count > 0);
     },
   });
 
@@ -126,6 +130,11 @@ export class AiFillDialog {
     return this.data.current.definitions.some(
       (definition) => definition.trim() === meaning.definition.trim(),
     );
+  }
+
+  /** 不用快取，重問 AI。勾選會依新的答案重算 */
+  protected refetch(): void {
+    this.refetchCount.update((count) => count + 1);
   }
 
   protected toggleField(key: FieldKey): void {

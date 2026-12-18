@@ -20,6 +20,7 @@ import {
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
 import { AiFillService } from './ai-fill.service.js';
+import { AiFillQueryDto } from './dto/ai-fill-query.dto.js';
 import { AiFillDto } from './dto/ai-fill.dto.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { GetRandomWordsDto } from './dto/get-random-words.dto.js';
@@ -56,15 +57,15 @@ export class WordsController {
   /**
    * AI 補字
    *
-   * @remarks 請 AI 產生讀音、意思、例句等建議內容。只回傳，不會存進資料庫；確認後再用 POST /words 新增
+   * @remarks 請 AI 產生讀音、意思、例句等建議內容。只回傳，不會存進單字；確認後再用 POST /words 新增。同一個字、語言、類型補過就用快取，帶 `?refetch=true` 會重問 AI 並取代快取
    */
   @Post('ai-fill')
   @HttpCode(200)
   @ApiTooManyRequestsResponse({ description: 'AI 額度用完' })
   @ApiBadGatewayResponse({ description: 'AI 回答的格式不對' })
   @ApiServiceUnavailableResponse({ description: 'AI 太忙、逾時或連不上' })
-  aiFill(@Body() body: AiFillDto) {
-    return this.aiFillService.fill(body);
+  aiFill(@Body() body: AiFillDto, @Query() { refetch }: AiFillQueryDto) {
+    return this.aiFillService.fill(body, refetch);
   }
   /**
    * 隨機抽單字

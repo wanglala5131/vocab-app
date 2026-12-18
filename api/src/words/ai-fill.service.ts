@@ -83,11 +83,11 @@ export class AiFillService {
     private aiFillRepository: Repository<AiFill>,
   ) {}
 
-  async fill({ word, language, type }: AiFillDto) {
+  async fill({ word, language, type }: AiFillDto, refetch = false) {
     const cache = await this.aiFillRepository.findOne({
       where: { word, language, type },
     });
-    if (cache) {
+    if (!refetch && cache) {
       return { word, language, type, ...cache.result };
     }
 
@@ -105,9 +105,14 @@ export class AiFillService {
 
       const result = clearUnusedFields(type, object);
 
-      // 快取存不進去不影響這次的結果，例如兩個人同時補同一個字
+      // 快取存不進去不影響這次的結果，例如資料庫暫時連不上。
+      // 已經有同一個字、語言、類型的快取時，用新的答案取代
       try {
-        await this.aiFillRepository.save({ word, language, type, result });
+        await this.aiFillRepository.upsert({ word, language, type, result }, [
+          'word',
+          'language',
+          'type',
+        ]);
       } catch (error) {
         this.logger.warn(
           `AI fill cache save failed: ${error instanceof Error ? error.message : String(error)}`,

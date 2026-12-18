@@ -71,6 +71,31 @@ describe('/words/ai-fill (e2e)', () => {
     await expect(aiFillRepository.count()).resolves.toBe(2);
   });
 
+  it('refetch=true: asks AI again and replaces the cache', async () => {
+    await aiFill(body).expect(200);
+    const newResult = { ...aiResult, notes: '新的答案' };
+    generateObject.mockResolvedValue({ object: newResult });
+
+    const refetched = await request(app.getHttpServer())
+      .post('/words/ai-fill?refetch=true')
+      .send(body)
+      .expect(200);
+    expect(refetched.body).toEqual({ ...body, ...newResult });
+
+    const cached = await aiFill(body).expect(200);
+    expect(cached.body).toEqual(refetched.body);
+    expect(generateObject).toHaveBeenCalledTimes(2);
+    await expect(aiFillRepository.count()).resolves.toBe(1);
+  });
+
+  it('refetch that is not true or false returns 400', async () => {
+    await request(app.getHttpServer())
+      .post('/words/ai-fill?refetch=abc')
+      .send(body)
+      .expect(400);
+    expect(generateObject).not.toHaveBeenCalled();
+  });
+
   it('missing type returns 400 and does not ask AI', async () => {
     await aiFill({ word: body.word, language: body.language }).expect(400);
     expect(generateObject).not.toHaveBeenCalled();
