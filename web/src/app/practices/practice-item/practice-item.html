@@ -1,0 +1,90 @@
+@let p = practice();
+<div class="meta">
+  @if (word(); as w) {
+    <span class="word">{{ w }}</span>
+  }
+  @if (p.meaning) {
+    <span class="meaning">{{ p.meaning.definition }}</span>
+  }
+  <span class="spacer"></span>
+  @if (!reviewed()) {
+    <span class="status">等待批改</span>
+  } @else if (p.reviewedBy === 'manual') {
+    <span class="status">自己批改</span>
+  }
+  <span class="date">{{ p.createdAt | date: 'M/d' }}</span>
+</div>
+
+<!-- 寫錯的地方標紅、改正的地方標綠。完全正確時只顯示原句 -->
+<p class="sentence">
+  @for (segment of original(); track $index) {
+    <span [class.wrong]="segment.marked">{{ segment.text }}</span>
+  }
+</p>
+
+@if (reviewed()) {
+  @if (p.errors.length === 0) {
+    <p class="correct">完全正確</p>
+  } @else {
+    <p class="line">
+      <span class="label">改正</span>
+      <span>
+        @for (segment of corrected(); track $index) {
+          <span [class.right]="segment.marked">{{ segment.text }}</span>
+        }
+      </span>
+    </p>
+  }
+  @if (p.naturalSentence) {
+    <p class="line">
+      <span class="label">更自然</span>
+      <span>{{ p.naturalSentence }}</span>
+    </p>
+  }
+
+  @if (p.errors.length > 0) {
+    <!-- 說明可能很長，預設收合 -->
+    <details>
+      <summary>{{ p.errors.length }} 個錯誤：{{ errorSummary() }}</summary>
+      <ul class="errors">
+        @for (error of p.errors; track error.id) {
+          <li>
+            <div>
+              <span class="wrong">{{ error.original }}</span>
+              →
+              <span class="right">{{ error.correction }}</span>
+              <span class="type">{{ typeLabel(error.errorType) }}</span>
+              @if (error.aiErrorType) {
+                <span class="ai-type">AI：{{ error.aiErrorType }}</span>
+              }
+            </div>
+            @if (error.explanation) {
+              <div class="explanation">{{ error.explanation }}</div>
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+}
+
+@if (errorMessage(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<div class="actions">
+  @if (aiReviewing()) {
+    <span class="reviewing" role="status">
+      <mat-spinner diameter="18" />
+      AI 批改中…
+    </span>
+  } @else {
+    <button mat-button type="button" (click)="aiReview()">
+      {{ reviewed() ? 'AI 再批改' : 'AI 批改' }}
+    </button>
+    <button mat-button type="button" (click)="openReview()">
+      {{ reviewed() ? '自己改' : '自己填批改' }}
+    </button>
+    <button mat-button type="button" class="delete" (click)="delete()">刪除</button>
+  }
+</div>

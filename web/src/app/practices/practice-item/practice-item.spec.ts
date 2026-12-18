@@ -1,0 +1,145 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import { Practice } from '../practice.model';
+import { PracticeItem } from './practice-item';
+
+const baseUrl = `${environment.apiUrl}/practices`;
+
+export const pending: Practice = {
+  id: 7,
+  sentence: '昨日は雨を降りました。',
+  status: 'pending',
+  reviewedBy: null,
+  correctedSentence: null,
+  naturalSentence: null,
+  createdAt: '2026-12-18T03:00:00.000Z',
+  reviewedAt: null,
+  meaning: null,
+  errors: [],
+};
+
+export const reviewed: Practice = {
+  ...pending,
+  status: 'reviewed',
+  reviewedBy: 'ai',
+  correctedSentence: '昨日は雨が降りました。',
+  naturalSentence: '昨日は雨だった。',
+  reviewedAt: '2026-12-18T03:01:00.000Z',
+  errors: [
+    {
+      id: 1,
+      original: 'を',
+      correction: 'が',
+      explanation: '- 降る的主詞用が',
+      errorType: 'particle',
+      aiErrorType: null,
+    },
+    {
+      id: 2,
+      original: '降りました',
+      correction: '降りました',
+      explanation: null,
+      errorType: 'other',
+      aiErrorType: 'grammar',
+    },
+  ],
+};
+
+describe('PracticeItem', () => {
+  let http: HttpTestingController;
+  const open = vi.fn();
+
+  function render(practice: Practice) {
+    open.mockReset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MatDialog, useValue: { open } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PracticeItem);
+    fixture.componentRef.setInput('practice', practice);
+    fixture.componentRef.setInput('language', 'ja');
+    const changed = vi.fn();
+    const deleted = vi.fn();
+    fixture.componentInstance.changed.subscribe(changed);
+    fixture.componentInstance.deleted.subscribe(deleted);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const button = (text: string) =>
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+    return { fixture, el, button, changed, deleted };
+  }
+
+  afterEach(() => http.verify());
+
+  it('pending: shows the sentence and the review buttons', () => {
+    const { el, button } = render(pending);
+    expect(el.textContent).toContain('等待批改');
+    expect(el.querySelector('.sentence')?.textContent).toContain('昨日は雨を降りました。');
+    expect(button('AI 批改')).toBeTruthy();
+    expect(button('自己填批改')).toBeTruthy();
+  });
+
+  it('reviewed: marks wrong and corrected parts; errors are folded with Chinese type names', () => {
+    const { el } = render(reviewed);
+    expect([...el.querySelectorAll('.sentence .wrong')].map((s) => s.textContent)).toEqual([
+      'を',
+      '降りました',
+    ]);
+    expect(el.textContent).toContain('昨日は雨だった。');
+    const details = el.querySelector('details')!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector('summary')?.textContent).toContain('2 個錯誤：助詞、其他');
+    expect(details.textContent).toContain('AI：grammar');
+  });
+
+  it('correct sentence: says so', () => {
+    const { el } = render({ ...reviewed, errors: [] });
+    expect(el.textContent).toContain('完全正確');
+    expect(el.querySelector('details')).toBeNull();
+  });
+
+  it('AI review: shows progress, then emits the reviewed practice', () => {
+    const { fixture, el, button, changed } = render(pending);
+    button('AI 批改').click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('AI 批改中');
+
+    http.expectOne({ method: 'POST', url: `${baseUrl}/7/ai-review` }).flush(reviewed);
+    expect(changed).toHaveBeenCalledWith(reviewed);
+  });
+
+  it('AI review fails: shows why, practice unchanged', () => {
+    const { fixture, el, button, changed } = render(pending);
+    button('AI 批改').click();
+    http
+      .expectOne(`${baseUrl}/7/ai-review`)
+      .flush(null, { status: 429, statusText: 'Too Many Requests' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('AI 額度用完了');
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it('delete: asks first, then deletes', () => {
+    const { button, deleted } = render(pending);
+    open.mockReturnValue({ afterClosed: () => of(true) });
+    button('刪除').click();
+    http.expectOne({ method: 'DELETE', url: `${baseUrl}/7` }).flush(null);
+    expect(deleted).toHaveBeenCalledWith(7);
+  });
+
+  it('delete cancelled: nothing is sent', () => {
+    const { button, deleted } = render(pending);
+    open.mockReturnValue({ afterClosed: () => of(undefined) });
+    button('刪除').click();
+    expect(deleted).not.toHaveBeenCalled();
+  });
+});

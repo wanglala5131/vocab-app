@@ -1,0 +1,117 @@
+<h1>{{ language() === 'ja' ? '日文' : '英文' }}造句練習</h1>
+
+@switch (state()) {
+  @case ('writing') {
+    @let word = current();
+    <p class="progress">{{ index() + 1 }} / {{ selected().length }}</p>
+
+    <div class="word">
+      <span class="word-text">{{ word.word }}</span>
+      @if (word.reading ?? word.phonetic; as pronunciation) {
+        <span class="pronunciation">{{ pronunciation }}</span>
+      }
+    </div>
+
+    @if (currentDetail.isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    } @else {
+      <app-write-practice
+        [wordId]="word.id"
+        [word]="word.word"
+        [meanings]="currentDetail.value()?.meanings ?? []"
+        (created)="onCreated($event)"
+      />
+    }
+
+    @for (item of currentWritten(); track item.practice.id) {
+      <app-practice-item
+        [practice]="item.practice"
+        [language]="language()"
+        (changed)="onChanged($event)"
+        (deleted)="onDeleted($event)"
+      />
+    }
+
+    <div class="controls">
+      <button mat-button type="button" [disabled]="index() === 0" (click)="previous()">
+        <mat-icon>chevron_left</mat-icon>
+        上一個
+      </button>
+      <button mat-flat-button type="button" (click)="next()">
+        {{ isLast() ? '完成' : currentWritten().length > 0 ? '下一個' : '跳過' }}
+        @if (!isLast()) {
+          <mat-icon iconPositionEnd>chevron_right</mat-icon>
+        }
+      </button>
+    </div>
+  }
+
+  @case ('done') {
+    <h2>這次寫的句子</h2>
+    @for (item of written(); track item.practice.id) {
+      <app-practice-item
+        [practice]="item.practice"
+        [word]="item.word"
+        [language]="language()"
+        (changed)="onChanged($event)"
+        (deleted)="onDeleted($event)"
+      />
+    } @empty {
+      <p class="muted">這次沒有寫句子。</p>
+    }
+    <div class="controls">
+      <button mat-flat-button type="button" (click)="backToSetup()">再練一次</button>
+    </div>
+  }
+
+  @default {
+    <app-error-stats [language]="language()" />
+
+    <h2>選要練的字</h2>
+    @if (words.error()) {
+      <p class="error">讀取失敗，請稍後再試。</p>
+      <button mat-stroked-button type="button" (click)="words.reload()">再試一次</button>
+    } @else if (words.isLoading()) {
+      <mat-progress-bar mode="indeterminate" />
+    } @else if (words.value().length === 0) {
+      <p class="muted">這個語言還沒有單字。</p>
+      <a mat-button routerLink="/words/new">
+        <mat-icon>add</mat-icon>
+        新增單字
+      </a>
+    } @else {
+      <div class="toolbar">
+        <mat-form-field class="search">
+          <mat-label>搜尋</mat-label>
+          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
+        </mat-form-field>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="selected().length === 0"
+          (click)="start()"
+        >
+          開始（{{ selected().length }} 個字）
+        </button>
+      </div>
+
+      <ul class="word-list">
+        @for (word of filteredWords(); track word.id) {
+          <li>
+            <mat-checkbox
+              [checked]="selectedIds().has(word.id)"
+              (change)="toggle(word, $event.checked)"
+            >
+              {{ word.word }}
+              @if (word.reading ?? word.phonetic; as pronunciation) {
+                <span class="muted">{{ pronunciation }}</span>
+              }
+            </mat-checkbox>
+          </li>
+        } @empty {
+          <li class="muted">找不到符合的字。</li>
+        }
+      </ul>
+    }
+  }
+}

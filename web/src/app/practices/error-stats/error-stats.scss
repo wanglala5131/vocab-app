@@ -1,0 +1,82 @@
+:host {
+  display: block;
+  margin-bottom: 32px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+// 跟 toolbar 的語言切換一樣的小按鈕組
+.days {
+  display: flex;
+
+  button {
+    padding: 4px 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: inherit;
+    cursor: pointer;
+
+    &:first-child {
+      border-radius: 6px 0 0 6px;
+    }
+
+    &:last-child {
+      border-radius: 0 6px 6px 0;
+    }
+
+    & + button {
+      border-left: none;
+    }
+
+    &.selected {
+      background: var(--mat-sys-secondary-container);
+      color: var(--mat-sys-on-secondary-container);
+    }
+  }
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.label {
+  flex-shrink: 0;
+  width: 7em;
+}
+
+.track {
+  flex: 1;
+}
+
+.bar {
+  display: block;
+  height: 14px;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--mat-sys-primary);
+}
+
+// 數字對齊，長條才好比
+.count {
+  width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

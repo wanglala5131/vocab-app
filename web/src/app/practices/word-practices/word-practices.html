@@ -1,0 +1,38 @@
+<div class="header">
+  <h2>練習過的句子</h2>
+  @if (!writing()) {
+    <button mat-stroked-button type="button" (click)="writing.set(true)">
+      <mat-icon>edit</mat-icon>
+      寫一句
+    </button>
+  }
+</div>
+
+@if (writing()) {
+  <app-write-practice
+    [wordId]="wordId()"
+    [word]="word()"
+    [meanings]="meanings()"
+    (created)="onCreated($event)"
+  >
+    <button mat-button type="button" (click)="writing.set(false)">取消</button>
+  </app-write-practice>
+}
+
+@if (loadError()) {
+  <p class="error">練習讀取失敗。</p>
+  <button mat-stroked-button type="button" (click)="reload()">再試一次</button>
+} @else if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  @for (practice of practices(); track practice.id) {
+    <app-practice-item
+      [practice]="practice"
+      [language]="language()"
+      (changed)="onChanged($event)"
+      (deleted)="onDeleted($event)"
+    />
+  } @empty {
+    <p class="empty">還沒有練習過。</p>
+  }
+}

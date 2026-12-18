@@ -1,0 +1,31 @@
+<div class="header">
+  <h2>常犯的錯誤</h2>
+  <div class="days" role="group" aria-label="期間">
+    @for (option of dayOptions; track option) {
+      <button
+        type="button"
+        [class.selected]="days() === option"
+        [attr.aria-pressed]="days() === option"
+        (click)="days.set(option)"
+      >
+        {{ option }} 天
+      </button>
+    }
+  </div>
+</div>
+
+@if (stats.error()) {
+  <p class="error">讀取失敗。</p>
+} @else if (stats.hasValue()) {
+  @for (bar of bars(); track bar.label) {
+    <div class="bar-row">
+      <span class="label">{{ bar.label }}</span>
+      <span class="track">
+        <span class="bar" [style.width.%]="bar.percent"></span>
+      </span>
+      <span class="count">{{ bar.count }}</span>
+    </div>
+  } @empty {
+    <p class="empty">最近 {{ days() }} 天沒有批改出錯誤。</p>
+  }
+}

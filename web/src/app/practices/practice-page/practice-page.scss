@@ -1,0 +1,45 @@
+.progress,
+.muted,
+.pronunciation {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.word {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+
+.word-text {
+  font-size: 2rem;
+  font-family: var(--mat-sys-headline-small-font);
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.search {
+  flex: 1;
+}
+
+.word-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2 200px;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

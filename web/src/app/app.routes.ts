@@ -27,6 +27,12 @@ export const routes: Routes = [
     loadComponent: () => import('./cards/flashcards').then((m) => m.FlashcardsPage),
     title: '單字卡',
   },
+  {
+    path: 'practice',
+    loadComponent: () =>
+      import('./practices/practice-page/practice-page').then((m) => m.PracticePage),
+    title: '造句練習',
+  },
   // 打錯的網址都回列表
   { path: '**', redirectTo: 'words' },
 ];

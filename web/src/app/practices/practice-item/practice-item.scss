@@ -1,0 +1,126 @@
+:host {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.word {
+  font: var(--mat-sys-title-medium);
+  color: var(--mat-sys-on-surface);
+}
+
+// 指定的意思：跟單字頁的詞性一樣用主色
+.meaning {
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+// 原句比內文大一級，跟例句一樣
+.sentence {
+  margin: 8px 0;
+  font-size: 1.125rem;
+  line-height: 1.8rem;
+}
+
+.line {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0;
+  line-height: 1.6rem;
+}
+
+.label {
+  flex-shrink: 0;
+  width: 3.5em;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.correct {
+  color: var(--mat-sys-tertiary);
+}
+
+// 寫錯：紅底＋刪除線；改正：綠底。不只靠顏色，色弱也分得出來
+.wrong {
+  background: color-mix(in srgb, var(--mat-sys-error) 15%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: var(--mat-sys-error);
+}
+
+.right {
+  background: color-mix(in srgb, #3f7d4e 18%, transparent);
+  font-weight: 700;
+}
+
+details {
+  margin-top: 8px;
+}
+
+summary {
+  cursor: pointer;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.errors {
+  margin: 8px 0 0;
+  padding-left: 20px;
+
+  li {
+    margin-bottom: 12px;
+  }
+}
+
+.type {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font: var(--mat-sys-body-small);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.ai-type {
+  margin-left: 6px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// AI 的說明一點一行，照原樣換行
+.explanation {
+  margin-top: 4px;
+  white-space: pre-line;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.reviewing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.delete {
+  color: var(--mat-sys-error);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

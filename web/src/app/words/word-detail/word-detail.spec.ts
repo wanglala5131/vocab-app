@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
 import { WordDetail } from '../word.model';
+import { pending } from '../../practices/practice-item/practice-item.spec';
 import { WordDetailPage } from './word-detail';
 
 const baseUrl = `${environment.apiUrl}/words`;
@@ -73,9 +74,18 @@ describe('WordDetailPage', () => {
     return fixture;
   }
 
+  /** 單字回來後畫面更新，練習的元件建立起來、送出請求 */
+  async function settle() {
+    await Promise.resolve();
+    TestBed.tick();
+  }
+
   it('shows the word, its meanings, examples and links', async () => {
     const fixture = render('1');
     http.expectOne(`${baseUrl}/1`).flush(detail);
+    await settle();
+    // 單字頁才有「練習過的句子」，單字出來後才去抓
+    http.expectOne(`${baseUrl}/1/practices`).flush([pending]);
     await fixture.whenStable();
 
     const text: string = fixture.nativeElement.textContent;
@@ -88,6 +98,8 @@ describe('WordDetailPage', () => {
     const link = fixture.nativeElement.querySelector('a[target="_blank"]');
     expect(link.textContent).toContain('Weblio：雨');
     expect(link.getAttribute('rel')).toContain('noopener');
+    expect(text).toContain('練習過的句子');
+    expect(text).toContain('昨日は雨を降りました。');
   });
 
   it('shows "not found" for 404, without a retry button', async () => {
@@ -102,10 +114,14 @@ describe('WordDetailPage', () => {
   it('loads again when the id changes', async () => {
     const fixture = render('1');
     http.expectOne(`${baseUrl}/1`).flush(detail);
+    await settle();
+    http.expectOne(`${baseUrl}/1/practices`).flush([]);
 
     fixture.componentRef.setInput('id', '2');
     TestBed.tick();
     http.expectOne(`${baseUrl}/2`).flush({ ...detail, id: 2, word: '飴' });
+    await settle();
+    http.expectOne(`${baseUrl}/2/practices`).flush([]);
     await fixture.whenStable();
 
     expect(fixture.nativeElement.textContent).toContain('飴');

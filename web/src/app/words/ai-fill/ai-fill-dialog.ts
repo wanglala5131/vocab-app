@@ -5,7 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
-import { httpStatusOf } from '../../shared/http-error';
+import { aiErrorMessage } from '../../shared/ai-error-message';
 import { PART_OF_SPEECH_OPTIONS, partOfSpeechLabel } from '../word.constants';
 import { AiFillMeaning, AiFillRequest } from '../word.model';
 import { WordsApi } from '../words-api';
@@ -109,20 +109,7 @@ export class AiFillDialog {
     () => this.selectedFields().size === 0 && this.selectedMeanings().size === 0,
   );
 
-  protected readonly errorMessage = computed(() => {
-    switch (httpStatusOf(this.result.error())) {
-      case 0:
-        return '連不到伺服器，請確認後端有開。';
-      case 429:
-        return 'AI 額度用完了，請稍後再試。';
-      case 502:
-        return 'AI 的回答格式不對，請再試一次。';
-      case 503:
-        return 'AI 現在太忙或沒有回應，請再試一次。';
-      default:
-        return '補字失敗，請稍後再試。';
-    }
-  });
+  protected readonly errorMessage = computed(() => aiErrorMessage(this.result.error(), '補字'));
 
   protected readonly partOfSpeechLabel = partOfSpeechLabel;
 

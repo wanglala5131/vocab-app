@@ -101,4 +101,13 @@
       </ul>
     </section>
   }
+
+  @if (withPractices()) {
+    <app-word-practices
+      [wordId]="w.id"
+      [word]="w.word"
+      [language]="w.language"
+      [meanings]="w.meanings"
+    />
+  }
 }

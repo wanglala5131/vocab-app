@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
+import { WordPractices } from '../../practices/word-practices/word-practices';
 import { httpStatusOf } from '../../shared/http-error';
 import { WORD_TYPE_LABELS, partOfSpeechLabel } from '../word.constants';
 import { WordsApi } from '../words-api';
@@ -15,7 +16,7 @@ import { WordsApi } from '../words-api';
  */
 @Component({
   selector: 'app-word-detail-content',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, WordPractices],
   templateUrl: './word-detail-content.html',
   styleUrl: './word-detail-content.scss',
 })
@@ -25,6 +26,8 @@ export class WordDetailContent {
   protected readonly partOfSpeechLabel = partOfSpeechLabel;
 
   readonly id = input.required<number>();
+  /** 顯示「練習過的句子」。單字頁要，單字卡的 modal 不要 */
+  readonly withPractices = input(false);
 
   /** id 變了就重新抓 */
   protected readonly word = rxResource({

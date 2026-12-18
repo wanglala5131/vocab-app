@@ -1,0 +1,71 @@
+<h2 mat-dialog-title>批改</h2>
+
+<mat-dialog-content>
+  <p class="original">{{ data.practice.sentence }}</p>
+
+  <form [formGroup]="form" (ngSubmit)="save()" id="review-form">
+    <mat-form-field>
+      <mat-label>改正後的句子</mat-label>
+      <textarea matInput formControlName="correctedSentence" rows="2"></textarea>
+      <mat-hint>完全正確就跟原句一樣</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>更自然的說法（選填）</mat-label>
+      <textarea matInput formControlName="naturalSentence" rows="2"></textarea>
+    </mat-form-field>
+
+    <h3>錯誤</h3>
+    <div formArrayName="errors">
+      @for (error of errors.controls; track error; let i = $index) {
+        <fieldset class="error-item" [formGroupName]="i">
+          <div class="row">
+            <mat-form-field>
+              <mat-label>寫錯的</mat-label>
+              <input matInput formControlName="original" />
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>改成</mat-label>
+              <input matInput formControlName="correction" />
+            </mat-form-field>
+            <mat-form-field class="type">
+              <mat-label>類型</mat-label>
+              <mat-select formControlName="errorType">
+                @for (option of typeOptions; track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button
+              mat-icon-button
+              type="button"
+              aria-label="刪除這個錯誤"
+              (click)="removeError(i)"
+            >
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+          <mat-form-field>
+            <mat-label>說明（選填）</mat-label>
+            <textarea matInput formControlName="explanation" rows="2"></textarea>
+          </mat-form-field>
+        </fieldset>
+      } @empty {
+        <p class="hint">沒有錯誤就是完全正確。</p>
+      }
+    </div>
+    <button mat-button type="button" (click)="addError()">
+      <mat-icon>add</mat-icon>
+      新增錯誤
+    </button>
+  </form>
+
+  @if (errorMessage(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>取消</button>
+  <button mat-flat-button type="submit" form="review-form" [disabled]="saving()">儲存</button>
+</mat-dialog-actions>
