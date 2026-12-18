@@ -24,6 +24,11 @@
       </mat-select>
     </mat-form-field>
 
+    <button class="ai-fill" mat-stroked-button type="button" (click)="openAiFill()">
+      <mat-icon>auto_awesome</mat-icon>
+      AI 補字
+    </button>
+
     @if (language() === 'ja') {
       @if (showPronunciation()) {
         <mat-form-field>

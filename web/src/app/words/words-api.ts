@@ -3,7 +3,16 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { CreateWordRequest, Language, RandomWord, Word, WordDetail, WordType } from './word.model';
+import {
+  AiFillRequest,
+  AiFillResponse,
+  CreateWordRequest,
+  Language,
+  RandomWord,
+  Word,
+  WordDetail,
+  WordType,
+} from './word.model';
 
 /** 呼叫後端 /words 的 API。只負責送請求、回傳 Observable，不存資料 */
 @Injectable({ providedIn: 'root' })
@@ -42,5 +51,10 @@ export class WordsApi {
 
   createWord(body: CreateWordRequest): Observable<WordDetail> {
     return this.http.post<WordDetail>(this.baseUrl, body);
+  }
+
+  /** 請 AI 產生建議的內容，不會新增單字 */
+  aiFill(body: AiFillRequest): Observable<AiFillResponse> {
+    return this.http.post<AiFillResponse>(`${this.baseUrl}/ai-fill`, body);
   }
 }

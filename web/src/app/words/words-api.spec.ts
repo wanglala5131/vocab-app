@@ -62,4 +62,14 @@ describe('WordsApi', () => {
 
     expect(result).toEqual({ id: 1, word: '雨' });
   });
+
+  it('aiFill: POSTs to /words/ai-fill', () => {
+    const body = { word: '雨', language: 'ja', type: 'word' } as const;
+    api.aiFill(body).subscribe();
+
+    const req = http.expectOne(`${baseUrl}/ai-fill`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(body);
+    req.flush({});
+  });
 });

@@ -1,0 +1,77 @@
+<h2 mat-dialog-title>AI 補字：{{ data.word }}</h2>
+
+<mat-dialog-content>
+  @if (result.isLoading()) {
+    <p class="hint" role="status">補字中…</p>
+    <mat-progress-bar mode="indeterminate" aria-label="補字中" />
+  } @else if (result.error()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  } @else {
+    <p class="hint">AI 的內容可能有錯，請確認後再填入。</p>
+
+    <!-- 勾選框和文字分開放，文字很長時勾選框才會對齊第一行；用 label 連起來，點文字也能勾 -->
+    @for (field of fields(); track field.key) {
+      <div class="item">
+        <mat-checkbox
+          #box="matCheckbox"
+          [checked]="selectedFields().has(field.key)"
+          (change)="toggleField(field.key)"
+        />
+        <label [for]="box.inputId">
+          <span class="name">{{ field.label }}</span>
+          <span class="multiline">{{ field.value }}</span>
+          @if (field.current) {
+            <span class="current multiline">目前：{{ field.current }}</span>
+          }
+        </label>
+      </div>
+    }
+
+    <h3>意思</h3>
+    @for (meaning of meanings(); track $index) {
+      <div class="item">
+        <mat-checkbox
+          #box="matCheckbox"
+          [checked]="selectedMeanings().has($index)"
+          (change)="toggleMeaning($index)"
+        />
+        <label [for]="box.inputId">
+          <span>
+            @if (meaning.partOfSpeech) {
+              <span class="name">{{ partOfSpeechLabel(data.language, meaning.partOfSpeech) }}</span>
+            }
+            {{ meaning.definition }}
+          </span>
+          @if (alreadyInForm(meaning)) {
+            <span class="current">表單裡已經有這個意思</span>
+          }
+          @if (meaning.synonyms) {
+            <span class="related">同義詞：{{ meaning.synonyms }}</span>
+          }
+          @if (meaning.antonyms) {
+            <span class="related">反義詞：{{ meaning.antonyms }}</span>
+          }
+          @for (example of meaning.examples; track $index) {
+            <span class="example">{{ example.sentence }}</span>
+          }
+        </label>
+      </div>
+    }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>取消</button>
+  @if (result.error()) {
+    <button mat-flat-button type="button" (click)="result.reload()">再試一次</button>
+  } @else {
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="result.isLoading() || nothingSelected()"
+      (click)="apply()"
+    >
+      填入勾選的
+    </button>
+  }
+</mat-dialog-actions>

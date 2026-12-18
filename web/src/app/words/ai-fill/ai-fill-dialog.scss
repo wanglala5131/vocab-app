@@ -1,0 +1,58 @@
+// modal 的標題不要全域 h2 左邊那條直線
+h2 {
+  border-left: none;
+}
+
+h3 {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.hint,
+.related,
+.current {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 8px;
+
+  // 勾選框的點擊範圍是 40px 高，文字往下推，第一行才會跟它對齊
+  label {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 7px;
+    color: var(--mat-sys-on-surface);
+    cursor: pointer;
+  }
+}
+
+// 欄位名稱、詞性：跟單字頁的詞性一樣，粗體、主色
+.name {
+  margin-right: 8px;
+  font-weight: 700;
+  color: var(--mat-sys-primary);
+}
+
+.related,
+.current {
+  font: var(--mat-sys-body-small);
+}
+
+.example {
+  padding-left: 12px;
+  border-left: 2px solid var(--mat-sys-outline-variant);
+}
+
+.multiline {
+  white-space: pre-line;
+}

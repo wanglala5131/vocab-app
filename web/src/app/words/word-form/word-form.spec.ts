@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { LanguageStore } from '../../language';
@@ -123,6 +125,69 @@ describe('WordFormPage', () => {
 
     expect(fixture.nativeElement.textContent).toContain('這個單字已經存在');
     expect(fixture.nativeElement.querySelector('button[type="submit"]').disabled).toBe(false);
+  });
+
+  it('AI fill: does not open when the word is blank', () => {
+    const { page } = render();
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open');
+    page['openAiFill']();
+    expect(open).not.toHaveBeenCalled();
+    expect(page['form'].controls.word.touched).toBe(true);
+  });
+
+  it('AI fill: replaces the chosen fields and adds meanings after the existing ones', () => {
+    const { page } = render();
+    const open = vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () =>
+        of({
+          fields: { reading: 'あめ' },
+          meanings: [
+            {
+              partOfSpeech: 'noun',
+              definition: '空から降る水',
+              synonyms: null,
+              antonyms: '晴れ',
+              examples: [{ sentence: '雨が降る。' }, { sentence: '雨がやむ。' }],
+            },
+          ],
+        }),
+    } as MatDialogRef<unknown>);
+    page['form'].patchValue({ word: ' 雨 ', reading: 'x', notes: 'mine' });
+    page['addMeaning']();
+    page['meanings'].at(0).patchValue({ definition: 'rain' });
+    page['openAiFill']();
+
+    expect(open.mock.calls[0][1]?.data).toMatchObject({
+      word: '雨',
+      language: 'ja',
+      type: 'word',
+      current: { reading: 'x', notes: 'mine', definitions: ['rain'] },
+    });
+    const value = page['form'].getRawValue();
+    expect(value.reading).toBe('あめ');
+    expect(value.notes).toBe('mine');
+    expect(value.meanings.map((meaning) => meaning.definition)).toEqual(['rain', '空から降る水']);
+    expect(value.meanings[1]).toMatchObject({
+      partOfSpeech: 'noun',
+      synonyms: '',
+      antonyms: '晴れ',
+    });
+    expect(value.meanings[1].examples.map((example) => example.sentence)).toEqual([
+      '雨が降る。',
+      '雨がやむ。',
+    ]);
+    http.expectNone(baseUrl);
+  });
+
+  it('AI fill: cancelling changes nothing', () => {
+    const { page } = render();
+    vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+      afterClosed: () => of(undefined),
+    } as MatDialogRef<unknown>);
+    page['form'].patchValue({ word: '雨', notes: 'mine' });
+    const before = page['form'].getRawValue();
+    page['openAiFill']();
+    expect(page['form'].getRawValue()).toEqual(before);
   });
 
   it('link URL must start with http(s)', () => {

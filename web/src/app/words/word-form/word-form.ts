@@ -14,6 +14,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -23,6 +24,7 @@ import { Router, RouterLink } from '@angular/router';
 import { formFieldDefaults } from '../../shared/form-field-defaults';
 import { LanguageStore } from '../../language';
 import { notBlank } from '../../shared/validators';
+import { AiFillDialog, AiFillDialogData, AiFillSelection } from '../ai-fill/ai-fill-dialog';
 import { PART_OF_SPEECH_OPTIONS, WORD_TYPE_LABELS } from '../word.constants';
 import { CreateWordRequest, JlptLevel, PartOfSpeech, WordType } from '../word.model';
 import { WordsApi } from '../words-api';
@@ -80,6 +82,7 @@ export class WordFormPage {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly api = inject(WordsApi);
   private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
 
   /**
    * 語言用打開這一頁時 toolbar 選的，之後固定不變（這一頁的語言切換是鎖住的，見 app.routes.ts）。
@@ -168,6 +171,62 @@ export class WordFormPage {
 
   protected removeLink(index: number): void {
     this.links.removeAt(index);
+  }
+
+  /** 打開 AI 補字的 modal，關掉後把勾選的內容填進表單 */
+  protected openAiFill(): void {
+    const word = this.form.controls.word;
+    if (word.invalid) {
+      word.markAsTouched();
+      return;
+    }
+    const value = this.form.getRawValue();
+
+    this.dialog
+      .open<AiFillDialog, AiFillDialogData, AiFillSelection>(AiFillDialog, {
+        data: {
+          word: value.word.trim(),
+          language: this.language(),
+          type: value.type,
+          current: {
+            phonetic: value.phonetic,
+            reading: value.reading,
+            conjugation: value.conjugation,
+            notes: value.notes,
+            definitions: value.meanings.map((meaning) => meaning.definition),
+          },
+        },
+        width: '640px',
+        maxWidth: '95vw',
+        maxHeight: '90vh',
+      })
+      .afterClosed()
+      .subscribe((selection) => {
+        // 按取消、按 Esc 或點旁邊關掉時是 undefined
+        if (selection) {
+          this.applyAiFill(selection);
+        }
+      });
+  }
+
+  /** 欄位用取代的，意思加在原本的後面 */
+  private applyAiFill({ fields, meanings }: AiFillSelection): void {
+    this.form.patchValue(fields);
+
+    for (const meaning of meanings) {
+      this.addMeaning();
+      const meaningForm = this.meanings.at(-1);
+      meaningForm.patchValue({
+        definition: meaning.definition,
+        partOfSpeech: meaning.partOfSpeech,
+        synonyms: meaning.synonyms ?? '',
+        antonyms: meaning.antonyms ?? '',
+      });
+      for (const { sentence } of meaning.examples) {
+        this.addExample(meaningForm);
+        meaningForm.controls.examples.at(-1).patchValue({ sentence });
+      }
+    }
   }
 
   protected submit(): void {

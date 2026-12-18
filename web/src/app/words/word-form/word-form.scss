@@ -17,6 +17,12 @@
   grid-column: 1 / -1;
 }
 
+// 跟旁邊的「類型」輸入框垂直置中，不要拉滿整格
+.ai-fill {
+  align-self: center;
+  justify-self: start;
+}
+
 section {
   margin-top: 32px;
 }

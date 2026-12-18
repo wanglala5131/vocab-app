@@ -75,6 +75,30 @@ export interface Link {
   createdAt: string;
 }
 
+/** POST /words/ai-fill 的 body */
+export interface AiFillRequest {
+  word: string;
+  language: Language;
+  type: WordType;
+}
+
+/** POST /words/ai-fill 的回應。只是建議的內容，還沒存進資料庫，所以沒有 id */
+export interface AiFillResponse extends AiFillRequest {
+  phonetic: string | null;
+  reading: string | null;
+  conjugation: string | null;
+  notes: string | null;
+  meanings: AiFillMeaning[];
+}
+
+export interface AiFillMeaning {
+  partOfSpeech: PartOfSpeech | null;
+  definition: string;
+  synonyms: string | null;
+  antonyms: string | null;
+  examples: { sentence: string }[];
+}
+
 /** POST /words 的 body。id、createdAt、userId 由後端決定，不能送 */
 export interface CreateWordRequest {
   word: string;
