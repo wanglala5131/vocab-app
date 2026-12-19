@@ -6,5 +6,6 @@
 CREATE TABLE ja_pitch_accents (
     word TEXT NOT NULL CHECK(word <> ''),
     reading TEXT NOT NULL,
-    accent TEXT NOT NULL CHECK(accent <> '')
+    accent TEXT NOT NULL CHECK(accent <> ''),
+    PRIMARY KEY (word, reading)
 );
