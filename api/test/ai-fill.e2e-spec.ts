@@ -8,10 +8,22 @@ import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
 import { AiFill } from '../src/words/entities/ai-fill.entity.js';
+import { JaPitchAccent } from '../src/words/entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 
 const body = { word: '雨', language: WordLanguage.Ja, type: WordType.Word };
+
+// 測試資料庫的重音資料只放這兩筆，不匯入整份 Kanjium
+const accents = [
+  { word: '雨', reading: 'あめ', accent: '1' },
+  { word: 'ああ', reading: '', accent: '0' },
+];
+const found = {
+  pitchAccent: '1',
+  pitchAccentSource: 'kanjium',
+  readingWarning: false,
+};
 
 const aiResult = {
   phonetic: null,
@@ -52,13 +64,18 @@ describe('/words/ai-fill (e2e)', () => {
 
     aiFillRepository = moduleFixture.get(getRepositoryToken(AiFill));
     await aiFillRepository.deleteAll();
+    const accentRepository = moduleFixture.get<Repository<JaPitchAccent>>(
+      getRepositoryToken(JaPitchAccent),
+    );
+    await accentRepository.deleteAll();
+    await accentRepository.insert(accents);
   });
 
   it('second request for the same word: same response without asking AI again', async () => {
     const first = await aiFill(body).expect(200);
     const second = await aiFill(body).expect(200);
 
-    expect(first.body).toEqual({ ...body, ...aiResult });
+    expect(first.body).toEqual({ ...body, ...aiResult, ...found });
     expect(second.body).toEqual(first.body);
     expect(generateObject).toHaveBeenCalledTimes(1);
   });
@@ -80,12 +97,38 @@ describe('/words/ai-fill (e2e)', () => {
       .post('/words/ai-fill?refetch=true')
       .send(body)
       .expect(200);
-    expect(refetched.body).toEqual({ ...body, ...newResult });
+    expect(refetched.body).toEqual({ ...body, ...newResult, ...found });
 
     const cached = await aiFill(body).expect(200);
     expect(cached.body).toEqual(refetched.body);
     expect(generateObject).toHaveBeenCalledTimes(2);
     await expect(aiFillRepository.count()).resolves.toBe(1);
+  });
+
+  it('pitch accent comes from Kanjium and is not saved in the cache', async () => {
+    await aiFill(body).expect(200);
+    const [cache] = await aiFillRepository.find();
+    expect(cache.result).toEqual(aiResult);
+  });
+
+  it('kana-only word: found with the empty reading in Kanjium', async () => {
+    generateObject.mockResolvedValue({
+      object: { ...aiResult, reading: 'ああ' },
+    });
+    const res = await aiFill({ ...body, word: 'ああ' }).expect(200);
+    expect(res.body).toMatchObject({ pitchAccent: '0', readingWarning: false });
+  });
+
+  it('reading not in Kanjium: no accent, warns about the reading', async () => {
+    generateObject.mockResolvedValue({
+      object: { ...aiResult, reading: 'あま' },
+    });
+    const res = await aiFill(body).expect(200);
+    expect(res.body).toMatchObject({
+      pitchAccent: null,
+      pitchAccentSource: null,
+      readingWarning: true,
+    });
   });
 
   it('refetch that is not true or false returns 400', async () => {

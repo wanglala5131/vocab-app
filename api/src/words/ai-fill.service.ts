@@ -12,6 +12,7 @@ import {
 import { aiFillSchema, type AiFillResult } from './ai-fill.schema.js';
 import { AiFillDto } from './dto/ai-fill.dto.js';
 import { AiFill } from './entities/ai-fill.entity.js';
+import { JaPitchAccent } from './entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
 
 const LANGUAGE_INSTRUCTIONS: Record<WordLanguage, string> = {
@@ -74,14 +75,54 @@ export class AiFillService {
     private readonly ai: AiService,
     @InjectRepository(AiFill)
     private aiFillRepository: Repository<AiFill>,
+    @InjectRepository(JaPitchAccent)
+    private jaPitchAccentRepository: Repository<JaPitchAccent>,
   ) {}
+
+  async findPitchAccent(word: string, reading: string) {
+    const searchReading = word === reading ? '' : reading;
+    const pitchAccent = await this.jaPitchAccentRepository.findOne({
+      where: { word, reading: searchReading },
+    });
+    return pitchAccent?.accent ?? null;
+  }
+
+  private async withPitchAccent(
+    language: WordLanguage,
+    word: string,
+    reading = '',
+    type: WordType,
+  ) {
+    let pitchAccent = null;
+    let pitchAccentSource = null;
+    let readingWarning = false;
+    if (language === WordLanguage.Ja && type === WordType.Word) {
+      pitchAccent = await this.findPitchAccent(word, reading);
+      if (pitchAccent) {
+        pitchAccentSource = 'kanjium';
+      } else {
+        readingWarning = true;
+      }
+    }
+    return {
+      pitchAccent,
+      pitchAccentSource,
+      readingWarning,
+    };
+  }
 
   async fill({ word, language, type }: AiFillDto, refetch = false) {
     const cache = await this.aiFillRepository.findOne({
       where: { word, language, type },
     });
     if (!refetch && cache) {
-      return { word, language, type, ...cache.result };
+      const pitchAccent = await this.withPitchAccent(
+        language,
+        word,
+        cache.result.reading ?? '',
+        type,
+      );
+      return { word, language, type, ...cache.result, ...pitchAccent };
     }
 
     try {
@@ -97,6 +138,12 @@ export class AiFillService {
       });
 
       const result = clearUnusedFields(type, object);
+      const pitchAccent = await this.withPitchAccent(
+        language,
+        word,
+        result.reading ?? '',
+        type,
+      );
 
       // 快取存不進去不影響這次的結果，例如資料庫暫時連不上。
       // 已經有同一個字、語言、類型的快取時，用新的答案取代
@@ -112,7 +159,7 @@ export class AiFillService {
         );
       }
 
-      return { word, language, type, ...result };
+      return { word, language, type, ...result, ...pitchAccent };
     } catch (error) {
       this.logger.warn(
         `AI fill failed: ${error instanceof Error ? error.message : String(error)}`,

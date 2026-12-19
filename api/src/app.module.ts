@@ -17,6 +17,7 @@ import {
 } from './practices/entities/practice.entity.js';
 import { PracticesModule } from './practices/practices.module.js';
 import { AiFill } from './words/entities/ai-fill.entity.js';
+import { JaPitchAccent } from './words/entities/ja-pitch-accent.entity.js';
 import { Example, Link, Meaning, Word } from './words/entities/word.entity.js';
 import { WordsModule } from './words/words.module.js';
 
@@ -40,6 +41,7 @@ import { WordsModule } from './words/words.module.js';
           AiFill,
           Practice,
           PracticeError,
+          JaPitchAccent,
         ],
         synchronize: false,
       }),
