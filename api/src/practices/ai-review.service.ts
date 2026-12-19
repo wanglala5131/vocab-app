@@ -89,6 +89,7 @@ export class AiReviewService {
         })),
       },
       ReviewedBy.Ai,
+      sentence,
     );
 
     return this.practicesService.getPractice(id);

@@ -121,6 +121,7 @@ export class PracticesService {
         })),
       },
       ReviewedBy.Manual,
+      practice.sentence,
     );
     return this.getPractice(id);
   }
@@ -132,18 +133,27 @@ export class PracticesService {
     id: number,
     review: Review,
     reviewedBy: ReviewedBy,
+    oriSentence: string,
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
       await manager.delete(PracticeError, { practice: { id } });
 
-      await manager.update(Practice, id, {
-        status: PracticeStatus.Reviewed,
-        reviewedBy,
-        correctedSentence: review.correctedSentence,
-        naturalSentence: review.naturalSentence,
-        naturalExplanation: review.naturalExplanation,
-        reviewedAt: new Date(),
-      });
+      const res = await manager.update(
+        Practice,
+        { id, sentence: oriSentence },
+        {
+          status: PracticeStatus.Reviewed,
+          reviewedBy,
+          correctedSentence: review.correctedSentence,
+          naturalSentence: review.naturalSentence,
+          naturalExplanation: review.naturalExplanation,
+          reviewedAt: new Date(),
+        },
+      );
+
+      if (res.affected === 0) {
+        throw new ConflictException('Sentence has changed since it was read');
+      }
 
       await manager.save(
         PracticeError,

@@ -210,6 +210,27 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
     expect(practice.status).toBe('pending');
   });
 
+  it('sentence edited while waiting for AI: 409, the old review is not saved', async () => {
+    // 等 AI 回答的時候，有人把句子改掉了
+    generateObject.mockImplementation(async () => {
+      await request(server())
+        .patch(`/practices/${practiceId}`)
+        .send({ sentence: '雨が降っています。' })
+        .expect(200);
+      return { object: firstReview };
+    });
+
+    await review().expect(409);
+
+    const [practice] = await getPractices();
+    expect(practice).toMatchObject({
+      sentence: '雨が降っています。',
+      status: 'pending',
+      correctedSentence: null,
+      errors: [],
+    });
+  });
+
   it('practice does not exist: 404 without asking AI', async () => {
     await request(server()).post('/practices/999999/ai-review').expect(404);
     expect(generateObject).not.toHaveBeenCalled();
