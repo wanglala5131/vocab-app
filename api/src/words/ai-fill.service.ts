@@ -44,6 +44,12 @@ const COMMON_INSTRUCTIONS = `你是幫中文母語者學英文和日文的字典
 只列常用的意思，最多 3 個，最常用的排前面。每個意思寫 2 個自然的例句。
 notes 用台灣的繁體中文寫。`;
 
+/**
+ * 快取的版本。改了給 AI 的指示、回傳格式或模型就 +1，
+ * 舊版本的快取會被當成沒有，下次有人補同一個字時重問 AI 並取代
+ */
+export const AI_FILL_VERSION = 1;
+
 export function clearUnusedFields(
   type: WordType,
   result: AiFillResult,
@@ -113,7 +119,7 @@ export class AiFillService {
 
   async fill({ word, language, type }: AiFillDto, refetch = false) {
     const cache = await this.aiFillRepository.findOne({
-      where: { word, language, type },
+      where: { word, language, type, version: AI_FILL_VERSION },
     });
     if (!refetch && cache) {
       const pitchAccent = await this.withPitchAccent(
@@ -148,11 +154,10 @@ export class AiFillService {
       // 快取存不進去不影響這次的結果，例如資料庫暫時連不上。
       // 已經有同一個字、語言、類型的快取時，用新的答案取代
       try {
-        await this.aiFillRepository.upsert({ word, language, type, result }, [
-          'word',
-          'language',
-          'type',
-        ]);
+        await this.aiFillRepository.upsert(
+          { word, language, type, result, version: AI_FILL_VERSION },
+          ['word', 'language', 'type'],
+        );
       } catch (error) {
         this.logger.warn(
           `AI fill cache save failed: ${error instanceof Error ? error.message : String(error)}`,

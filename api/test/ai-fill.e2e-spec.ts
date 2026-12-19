@@ -7,6 +7,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
+import { AI_FILL_VERSION } from '../src/words/ai-fill.service.js';
 import { AiFill } from '../src/words/entities/ai-fill.entity.js';
 import { JaPitchAccent } from '../src/words/entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from '../src/words/entities/word.entity.js';
@@ -103,6 +104,24 @@ describe('/words/ai-fill (e2e)', () => {
     expect(cached.body).toEqual(refetched.body);
     expect(generateObject).toHaveBeenCalledTimes(2);
     await expect(aiFillRepository.count()).resolves.toBe(1);
+  });
+
+  it('cache from an older version: asks AI again and replaces it', async () => {
+    await aiFill(body).expect(200);
+    await aiFillRepository.update({ word: body.word }, { version: 0 });
+    const newResult = { ...aiResult, notes: '新版的答案' };
+    generateObject.mockResolvedValue({ object: newResult });
+
+    const res = await aiFill(body).expect(200);
+
+    expect(res.body.notes).toBe('新版的答案');
+    expect(generateObject).toHaveBeenCalledTimes(2);
+    const caches = await aiFillRepository.find();
+    expect(caches).toHaveLength(1);
+    expect(caches[0]).toMatchObject({
+      version: AI_FILL_VERSION,
+      result: newResult,
+    });
   });
 
   it('pitch accent comes from Kanjium and is not saved in the cache', async () => {

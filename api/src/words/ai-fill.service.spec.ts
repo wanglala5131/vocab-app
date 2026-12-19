@@ -5,7 +5,11 @@ import { ResilienceTimeoutError } from '@nestjs/resilience';
 import { APICallError } from 'ai';
 import type { Repository } from 'typeorm';
 
-import { AiFillService, clearUnusedFields } from './ai-fill.service.js';
+import {
+  AI_FILL_VERSION,
+  AiFillService,
+  clearUnusedFields,
+} from './ai-fill.service.js';
 import type { AiFill } from './entities/ai-fill.entity.js';
 import type { JaPitchAccent } from './entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
@@ -94,11 +98,13 @@ describe('AiFillService.fill', () => {
       ...result,
       ...noAccent,
     });
-    expect(repository.upsert).toHaveBeenCalledWith({ ...body, result }, [
-      'word',
-      'language',
-      'type',
-    ]);
+    expect(repository.findOne).toHaveBeenCalledWith({
+      where: { ...body, version: AI_FILL_VERSION },
+    });
+    expect(repository.upsert).toHaveBeenCalledWith(
+      { ...body, result, version: AI_FILL_VERSION },
+      ['word', 'language', 'type'],
+    );
   });
 
   it('cached: returns the saved result without asking AI', async () => {

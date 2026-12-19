@@ -26,6 +26,9 @@ export class AiFill {
   @Column({ type: 'jsonb' })
   result: AiFillResult;
 
+  @Column({ type: 'int' })
+  version: number;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
   createdAt: Date;
 }
