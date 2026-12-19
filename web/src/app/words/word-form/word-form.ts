@@ -98,11 +98,8 @@ export class WordFormPage {
     type: this.fb.control<WordType>('word'),
     phonetic: [''],
     reading: [''],
-    // 空白時是 null（input type="number" 清空就是 null）。只能是 0 以上的整數
-    pitchAccent: this.fb.control<number | null>(null, [
-      Validators.min(0),
-      Validators.pattern(/^\d+$/),
-    ]),
+    // 可以有好幾個，例如 0,2；照重音資料原樣存文字
+    pitchAccent: [''],
     jlptLevel: this.fb.control<JlptLevel | null>(null),
     conjugation: [''],
     notes: [''],
@@ -267,7 +264,7 @@ export class WordFormPage {
       type: value.type,
       phonetic: !isJa && pronunciation ? optional(value.phonetic) : undefined,
       reading: isJa && pronunciation ? optional(value.reading) : undefined,
-      pitchAccent: isJa && pronunciation ? (value.pitchAccent ?? undefined) : undefined,
+      pitchAccent: isJa && pronunciation ? optional(value.pitchAccent) : undefined,
       jlptLevel: isJa ? (value.jlptLevel ?? undefined) : undefined,
       conjugation: optional(value.conjugation),
       notes: optional(value.notes),

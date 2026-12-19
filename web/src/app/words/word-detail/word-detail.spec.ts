@@ -17,7 +17,7 @@ const detail: WordDetail = {
   type: 'word',
   phonetic: null,
   reading: 'あめ',
-  pitchAccent: 1,
+  pitchAccent: '1',
   jlptLevel: 'N5',
   conjugation: null,
   notes: null,

@@ -19,7 +19,7 @@ function makeCard(id: number, word: string): RandomWord {
     type: 'word',
     phonetic: null,
     reading: 'あめ',
-    pitchAccent: 1,
+    pitchAccent: '1',
     jlptLevel: null,
     conjugation: null,
     notes: null,

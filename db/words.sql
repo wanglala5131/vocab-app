@@ -5,7 +5,7 @@ CREATE TABLE words (
   type VARCHAR(255) NOT NULL CHECK (type IN ('word','phrase','grammar')) DEFAULT 'word',
   phonetic VARCHAR(255),
   reading VARCHAR(255),
-  pitch_accent INT,
+  pitch_accent TEXT,
   jlpt_level VARCHAR(255) CHECK (jlpt_level IN ('N1','N2','N3','N4','N5')),
   conjugation VARCHAR(255),
   notes TEXT,

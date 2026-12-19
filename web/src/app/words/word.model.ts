@@ -29,7 +29,8 @@ export interface Word {
   type: WordType;
   phonetic: string | null;
   reading: string | null;
-  pitchAccent: number | null;
+  /** 照重音資料原樣存文字，可能有好幾個，例如 0,2 */
+  pitchAccent: string | null;
   jlptLevel: JlptLevel | null;
   conjugation: string | null;
   notes: string | null;
@@ -106,7 +107,7 @@ export interface CreateWordRequest {
   type?: WordType;
   phonetic?: string;
   reading?: string;
-  pitchAccent?: number;
+  pitchAccent?: string;
   jlptLevel?: JlptLevel;
   conjugation?: string;
   notes?: string;

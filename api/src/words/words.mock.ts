@@ -8,7 +8,7 @@ export const mockWords: Word[] = [
     type: WordType.Word,
     phonetic: null,
     reading: 'あめ',
-    pitchAccent: 1,
+    pitchAccent: '1',
     jlptLevel: null,
     conjugation: null,
     notes: null,

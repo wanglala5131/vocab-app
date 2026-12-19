@@ -337,6 +337,21 @@ describe('wordsController (e2e)', () => {
     expect(res.body).toEqual([]);
   });
 
+  it('/words (POST) pitch accent is saved as text, several allowed', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '一', language: 'ja', reading: 'ひと', pitchAccent: '0,2' })
+      .expect(201);
+    expect(res.body.pitchAccent).toBe('0,2');
+  });
+
+  it('/words (POST) pitch accent as a number: returns 400', async () => {
+    await request(app.getHttpServer())
+      .post('/words')
+      .send({ word: '雨', language: 'ja', pitchAccent: 1 })
+      .expect(400);
+  });
+
   it('/words (POST) failure and return error: language wrong format', async () => {
     await request(app.getHttpServer())
       .post('/words')

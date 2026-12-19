@@ -2,7 +2,6 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsEnum,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -38,10 +37,10 @@ export class CreateWordDto {
   @IsOptional()
   reading?: string;
 
-  /** 日文：重音。音調在第幾拍之後下降，0 是不下降（平板型）。例如 雨 あめ 1、飴 あめ 0 */
-  @IsInt()
+  /** 日文：重音。音調在第幾拍之後下降，0 是不下降（平板型）。例如 雨 あめ 1、飴 あめ 0。有好幾個就用逗號隔開，例如 0,2 */
+  @IsString()
   @IsOptional()
-  pitchAccent?: number;
+  pitchAccent?: string;
 
   /** 日文：JLPT 等級 */
   @IsEnum(JlptLevel)

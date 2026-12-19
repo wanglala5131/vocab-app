@@ -49,8 +49,8 @@ export class Word {
   @Column({ type: 'varchar', nullable: true })
   reading: string | null;
 
-  @Column({ name: 'pitch_accent', type: 'integer', nullable: true })
-  pitchAccent: number | null;
+  @Column({ name: 'pitch_accent', type: 'text', nullable: true })
+  pitchAccent: string | null;
 
   @Column({
     name: 'jlpt_level',

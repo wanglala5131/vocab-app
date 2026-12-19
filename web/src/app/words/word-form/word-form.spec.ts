@@ -36,7 +36,12 @@ describe('WordFormPage', () => {
     const { fixture, page } = render();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    page['form'].patchValue({ word: ' 雨 ', reading: 'あめ', pitchAccent: 1, phonetic: '/x/' });
+    page['form'].patchValue({
+      word: ' 雨 ',
+      reading: 'あめ',
+      pitchAccent: ' 0,2 ',
+      phonetic: '/x/',
+    });
     page['addMeaning']();
     page['meanings'].at(0).patchValue({ definition: 'rain', partOfSpeech: 'noun', isPinned: true });
     page['addExample'](page['meanings'].at(0));
@@ -51,7 +56,7 @@ describe('WordFormPage', () => {
       language: 'ja',
       type: 'word',
       reading: 'あめ',
-      pitchAccent: 1,
+      pitchAccent: '0,2',
       meanings: [
         {
           definition: 'rain',
@@ -73,7 +78,7 @@ describe('WordFormPage', () => {
       word: '〜てしまう',
       type: 'grammar',
       reading: 'てしまう',
-      pitchAccent: 0,
+      pitchAccent: '0',
     });
     page['submit']();
 

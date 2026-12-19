@@ -18,7 +18,7 @@ function makeWord(overrides: Partial<Word>): Word {
     type: 'word',
     phonetic: null,
     reading: 'あめ',
-    pitchAccent: 1,
+    pitchAccent: '1',
     jlptLevel: 'N5',
     conjugation: null,
     notes: null,
