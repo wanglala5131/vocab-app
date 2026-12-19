@@ -188,6 +188,7 @@ export class WordFormPage {
           current: {
             phonetic: value.phonetic,
             reading: value.reading,
+            pitchAccent: value.pitchAccent,
             conjugation: value.conjugation,
             notes: value.notes,
             definitions: value.meanings.map((meaning) => meaning.definition),

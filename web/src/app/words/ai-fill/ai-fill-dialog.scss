@@ -20,7 +20,8 @@ h3 {
   color: var(--mat-sys-on-surface-variant);
 }
 
-.error {
+.error,
+.warning {
   color: var(--mat-sys-error);
 }
 
@@ -49,8 +50,13 @@ h3 {
 }
 
 .related,
-.current {
+.current,
+.source {
   font: var(--mat-sys-body-small);
+}
+
+.source {
+  color: var(--mat-sys-tertiary);
 }
 
 .example {

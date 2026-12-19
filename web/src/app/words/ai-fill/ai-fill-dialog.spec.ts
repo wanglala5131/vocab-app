@@ -33,6 +33,9 @@ const response: AiFillResponse = {
       examples: [{ sentence: '明日は雨だ。' }],
     },
   ],
+  pitchAccent: '1',
+  pitchAccentSource: 'kanjium',
+  readingWarning: false,
 };
 
 describe('AiFillDialog', () => {
@@ -48,6 +51,7 @@ describe('AiFillDialog', () => {
       current: {
         phonetic: '',
         reading: '',
+        pitchAccent: '',
         conjugation: '',
         notes: '',
         definitions: [],
@@ -81,7 +85,7 @@ describe('AiFillDialog', () => {
     page['apply']();
     // 日文不用音標；adjective 不在日文的詞性清單
     expect(close).toHaveBeenCalledWith({
-      fields: { reading: 'あめ', notes: 'AI の筆記' },
+      fields: { reading: 'あめ', pitchAccent: '1', notes: 'AI の筆記' },
       meanings: [response.meanings[0], { ...response.meanings[1], partOfSpeech: null }],
     });
   });
@@ -93,18 +97,48 @@ describe('AiFillDialog', () => {
 
     expect(el.textContent).toContain('目前：我的筆記');
     expect(el.textContent).toContain('表單裡已經有這個意思');
-    expect([...page['selectedFields']()]).toEqual(['reading']);
+    expect([...page['selectedFields']()]).toEqual(['reading', 'pitchAccent']);
     expect([...page['selectedMeanings']()]).toEqual([1]);
 
-    // 順序：讀音、筆記、意思 1、意思 2
+    // 順序：讀音、重音、筆記、意思 1、意思 2
     const labels = el.querySelectorAll<HTMLLabelElement>('.item > label');
-    labels[1].click();
-    labels[3].click();
+    labels[2].click();
+    labels[4].click();
     page['apply']();
     expect(close).toHaveBeenCalledWith({
-      fields: { reading: 'あめ', notes: 'AI の筆記' },
+      fields: { reading: 'あめ', pitchAccent: '1', notes: 'AI の筆記' },
       meanings: [],
     });
+  });
+
+  it('pitch accent shows where it came from; no warning when the reading is found', async () => {
+    const { fixture, el } = render();
+    http.expectOne(url).flush(response);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('來源：Kanjium');
+    expect(el.textContent).not.toContain('查不到');
+  });
+
+  it('reading not in the accent data: warns, and there is no accent to fill', async () => {
+    const { fixture, page, el } = render();
+    http.expectOne(url).flush({
+      ...response,
+      reading: 'あま',
+      pitchAccent: null,
+      pitchAccentSource: null,
+      readingWarning: true,
+    });
+    await fixture.whenStable();
+    expect(el.textContent).toContain('讀音「あま」在重音資料裡查不到');
+    expect(page['fields']().map((field) => field.key)).toEqual(['reading', 'notes']);
+  });
+
+  it('English: no reading or accent to fill', async () => {
+    const { fixture, page } = render();
+    page['data'].language = 'en';
+    http.expectOne(url).flush({ ...response, language: 'en' });
+    await fixture.whenStable();
+    expect(page['fields']().map((field) => field.key)).toEqual(['phonetic', 'notes']);
   });
 
   it.each([
@@ -141,7 +175,7 @@ describe('AiFillDialog', () => {
     await fixture.whenStable();
 
     expect(el.textContent).toContain('あめー');
-    expect([...page['selectedFields']()]).toEqual(['reading', 'notes']);
+    expect([...page['selectedFields']()]).toEqual(['reading', 'pitchAccent', 'notes']);
   });
 
   it('closing while waiting cancels the request', () => {

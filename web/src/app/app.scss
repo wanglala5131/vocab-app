@@ -75,3 +75,19 @@ nav {
     }
   }
 }
+
+// 每一頁最下面，不搶內容的注意力
+footer {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+  font: var(--mat-sys-body-small);
+
+  a {
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &.on-current-page {
+    display: none;
+  }
+}

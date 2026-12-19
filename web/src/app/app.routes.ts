@@ -33,6 +33,11 @@ export const routes: Routes = [
       import('./practices/practice-page/practice-page').then((m) => m.PracticePage),
     title: '造句練習',
   },
+  {
+    path: 'sources',
+    loadComponent: () => import('./about/sources').then((m) => m.SourcesPage),
+    title: '資料來源',
+  },
   // 打錯的網址都回列表
   { path: '**', redirectTo: 'words' },
 ];

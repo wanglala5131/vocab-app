@@ -8,6 +8,11 @@
     <p class="error" role="alert">{{ errorMessage() }}</p>
   } @else {
     <p class="hint">AI 的內容可能有錯，請確認後再填入。</p>
+    @if (readingWarning(); as reading) {
+      <p class="warning" role="alert">
+        讀音「{{ reading }}」在重音資料裡查不到，可能有誤，請確認。
+      </p>
+    }
 
     <!-- 勾選框和文字分開放，文字很長時勾選框才會對齊第一行；用 label 連起來，點文字也能勾 -->
     @for (field of fields(); track field.key) {
@@ -20,6 +25,9 @@
         <label [for]="box.inputId">
           <span class="name">{{ field.label }}</span>
           <span class="multiline">{{ field.value }}</span>
+          @if (field.source) {
+            <span class="source">來源：{{ field.source }}</span>
+          }
           @if (field.current) {
             <span class="current multiline">目前：{{ field.current }}</span>
           }

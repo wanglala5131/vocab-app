@@ -13,11 +13,20 @@ import { WordsApi } from '../words-api';
 const FIELD_LABELS = {
   phonetic: '音標',
   reading: '讀音',
+  pitchAccent: '重音',
   conjugation: '動詞變化',
   notes: '筆記',
 };
 type FieldKey = keyof typeof FIELD_LABELS;
 type Fields = Record<FieldKey, string>;
+
+/** 這個語言用不到的欄位：日文沒有音標，英文沒有讀音和重音 */
+const UNUSED_FIELDS: Record<AiFillRequest['language'], FieldKey[]> = {
+  ja: ['phonetic'],
+  en: ['reading', 'pitchAccent'],
+};
+
+const SOURCE_LABELS = { kanjium: 'Kanjium' };
 
 export interface AiFillDialogData extends AiFillRequest {
   /** 表單目前的內容，用來決定預設勾不勾、顯示會取代掉什麼 */
@@ -60,14 +69,17 @@ export class AiFillDialog {
       return [];
     }
     const response = this.result.value();
-    const unused: FieldKey = this.data.language === 'ja' ? 'phonetic' : 'reading';
+    const unused = UNUSED_FIELDS[this.data.language];
+    const source = response.pitchAccentSource;
     return (Object.keys(FIELD_LABELS) as FieldKey[])
-      .filter((key) => key !== unused)
+      .filter((key) => !unused.includes(key))
       .map((key) => ({
         key,
         label: FIELD_LABELS[key],
         value: response[key]?.trim() ?? '',
         current: this.data.current[key].trim(),
+        // 重音不是 AI 給的，標出資料來源
+        source: key === 'pitchAccent' && source ? SOURCE_LABELS[source] : null,
       }))
       .filter((field) => field.value && field.value !== field.current);
   });
@@ -108,6 +120,15 @@ export class AiFillDialog {
   protected readonly nothingSelected = computed(
     () => this.selectedFields().size === 0 && this.selectedMeanings().size === 0,
   );
+
+  /** 讀音在重音資料裡查不到時提醒。AI 給的讀音是空的就不提醒（沒有東西可以確認） */
+  protected readonly readingWarning = computed(() => {
+    if (!this.result.hasValue()) {
+      return null;
+    }
+    const { readingWarning, reading } = this.result.value();
+    return readingWarning && reading ? reading : null;
+  });
 
   protected readonly errorMessage = computed(() => aiErrorMessage(this.result.error(), '補字'));
 

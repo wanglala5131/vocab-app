@@ -18,6 +18,7 @@ describe('App', () => {
         provideRouter([
           { path: 'words', component: EmptyPage },
           { path: 'words/new', component: EmptyPage, data: { lockLanguage: true } },
+          { path: 'sources', component: EmptyPage },
         ]),
       ],
     }).compileComponents();
@@ -61,5 +62,20 @@ describe('App', () => {
     await router.navigateByUrl('/words');
     await fixture.whenStable();
     expect(languageSwitch()).not.toBeNull();
+  });
+
+  it('footer links to the sources page, except on that page', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const footer = () => fixture.nativeElement.querySelector('footer') as HTMLElement;
+
+    await router.navigateByUrl('/words');
+    await fixture.whenStable();
+    expect(footer().querySelector('a')?.getAttribute('href')).toBe('/sources');
+    expect(footer().classList).not.toContain('on-current-page');
+
+    await router.navigateByUrl('/sources');
+    await fixture.whenStable();
+    expect(footer().classList).toContain('on-current-page');
   });
 });

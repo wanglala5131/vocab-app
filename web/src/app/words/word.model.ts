@@ -90,6 +90,12 @@ export interface AiFillResponse extends AiFillRequest {
   conjugation: string | null;
   notes: string | null;
   meanings: AiFillMeaning[];
+  /** 不是 AI 給的：後端用單字＋讀音查重音資料，查不到是 null */
+  pitchAccent: string | null;
+  /** 重音從哪裡查到的，查不到是 null */
+  pitchAccentSource: 'kanjium' | null;
+  /** 日文單字的讀音在重音資料裡查不到，可能有誤 */
+  readingWarning: boolean;
 }
 
 export interface AiFillMeaning {

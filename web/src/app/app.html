@@ -30,3 +30,8 @@
 <main>
   <router-outlet />
 </main>
+
+<!-- routerLinkActive 放在 footer 上：裡面的連結是目前的頁面（在資料來源頁）時加上 class，整個藏起來 -->
+<footer routerLinkActive="on-current-page">
+  <a routerLink="/sources">資料來源</a>
+</footer>
