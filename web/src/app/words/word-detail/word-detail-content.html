@@ -8,7 +8,10 @@
   <mat-progress-bar mode="indeterminate" />
 } @else if (word.value(); as w) {
   <header>
-    <h1>{{ w.word }}</h1>
+    <h1>
+      {{ w.word }}
+      <app-speak-button [text]="w.word" [language]="w.language" />
+    </h1>
     <p class="pronunciation">
       @if (w.reading) {
         <span>{{ w.reading }}</span>
@@ -74,6 +77,7 @@
               @for (example of meaning.examples; track example.id) {
                 <li>
                   {{ example.sentence }}
+                  <app-speak-button [text]="example.sentence" [language]="w.language" />
                   @if (example.notes) {
                     <div class="example-notes">{{ example.notes }}</div>
                   }

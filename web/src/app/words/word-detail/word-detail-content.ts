@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 
 import { WordPractices } from '../../practices/word-practices/word-practices';
 import { httpStatusOf } from '../../shared/http-error';
+import { SpeakButton } from '../../shared/speak-button';
 import { WORD_TYPE_LABELS, partOfSpeechLabel } from '../word.constants';
 import { WordsApi } from '../words-api';
 
@@ -16,7 +17,14 @@ import { WordsApi } from '../words-api';
  */
 @Component({
   selector: 'app-word-detail-content',
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, WordPractices],
+  imports: [
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatProgressBarModule,
+    SpeakButton,
+    WordPractices,
+  ],
   templateUrl: './word-detail-content.html',
   styleUrl: './word-detail-content.scss',
 })

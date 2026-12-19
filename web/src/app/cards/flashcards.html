@@ -56,6 +56,8 @@
         <mat-icon>chevron_left</mat-icon>
         上一張
       </button>
+      <!-- 卡片本身是按鈕，裡面不能再放按鈕，所以喇叭放在下面這排 -->
+      <app-speak-button [text]="word.word" [language]="word.language" />
       @if (flipped()) {
         <button mat-button type="button" (click)="openWord(word.id)">查看單字</button>
       }

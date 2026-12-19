@@ -11,6 +11,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 
 import { formFieldDefaults } from '../shared/form-field-defaults';
+import { SpeakButton } from '../shared/speak-button';
 import { LanguageStore } from '../language';
 import { WordDetailDialog, WordDetailDialogData } from '../words/word-detail/word-detail-dialog';
 import { WORD_TYPE_LABELS, partOfSpeechLabel } from '../words/word.constants';
@@ -38,6 +39,7 @@ const ALL_TYPES = Object.keys(WORD_TYPE_LABELS) as WordType[];
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    SpeakButton,
   ],
   providers: [formFieldDefaults],
   templateUrl: './flashcards.html',
