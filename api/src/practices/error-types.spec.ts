@@ -6,6 +6,7 @@ describe('normalizeErrorType', () => {
     ['in the list', WordLanguage.Ja, 'particle', 'particle', null],
     ['other itself', WordLanguage.En, 'other', 'other', null],
     ['spaces around', WordLanguage.Ja, ' particle ', 'particle', null],
+    ['uppercase', WordLanguage.En, 'Word-Choice', 'word-choice', null],
     ['not in any list', WordLanguage.Ja, 'grammar', 'other', 'grammar'],
     [
       'only in the other language',

@@ -40,18 +40,18 @@ const ERROR_TYPES_BY_LANGUAGE: Record<WordLanguage, readonly string[]> = {
 };
 
 /**
- * 整理 AI 給的錯誤類型：在這個語言的清單裡就照用；不在的話歸到 other，原本的放在 aiErrorType
+ * 整理 AI 給的錯誤類型：去掉空白、轉小寫，在這個語言的清單裡就照用；不在的話歸到 other，原本的放在 aiErrorType
  */
 export function normalizeErrorType(
   language: WordLanguage,
   aiType: string,
 ): { errorType: ErrorType; aiErrorType: string | null } {
-  const trimmedAiType = aiType.trim();
+  const cleanedAiType = aiType.trim().toLowerCase();
   const existedErrorTypes = ERROR_TYPES_BY_LANGUAGE[language];
-  if (existedErrorTypes.includes(trimmedAiType)) {
-    return { errorType: trimmedAiType as ErrorType, aiErrorType: null };
+  if (existedErrorTypes.includes(cleanedAiType)) {
+    return { errorType: cleanedAiType as ErrorType, aiErrorType: null };
   }
-  return { errorType: 'other', aiErrorType: trimmedAiType };
+  return { errorType: 'other', aiErrorType: cleanedAiType };
 }
 
 /** 這個錯誤類型能不能用在這個語言。自己填批改時用，不在清單就擋（AI 批改則是歸到 other） */
