@@ -242,10 +242,13 @@
 ### 重音資料（Kanjium）
 - 一次全部匯入資料庫的參考資料表。預估加上索引約 10–20 MB（**粗估，匯入後要實際量測**）
 - 不採用「新增單字時才匯入」：這份資料沒有 API，檔案總要先放在某個地方才能查，用到才匯入並沒有省到空間
+- 2026-12-19 決定（第 7 階段）：表名 `ja_pitch_accents`，欄位 `word`、`reading`、`accent` 都是 `TEXT`。**重音原樣存文字**（約 17,000 行有好幾個重音，例如 `0,2`；約 200 行標了詞性，例如 `(副)0,(名)3`），`words.pitch_accent` 也改成 `TEXT`。只有假名的字原檔讀音是空的，**匯入時補成跟單字一樣**，查詢永遠用單字＋讀音。不要 `id`，`(word, reading)` 當複合主鍵（沒有別的表指向它）。原檔有完全重複的列（βカロテン），匯入時去掉
+- 匯入：`COPY` 進暫存表，再 `INSERT ... SELECT` 補讀音、去重複。寫成 SQL 檔，上線時正式資料庫再跑一次。原檔放 `db/data/`，不 commit
 - 同一個資料夾還有單字使用頻率的資料（`wikipedia_freq.txt`、`novels_freq.txt`），之後做單字卡時可以用上
 
 ### 授權：Kanjium（CC BY-SA 4.0）
 - 可以自由使用和修改，商業或非商業用途都可以
+- 2026-12-19 改：**第 7 階段就標出處**，不等到公開（app 裡加「資料來源」，匯入的 SQL 檔開頭也寫）
 - **公開 App 時**，要在「關於」頁面標示出處，作者指定的文字：
   > "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database."
 - 如果把修改過的資料再分享出去，也要用 CC BY-SA 4.0 授權

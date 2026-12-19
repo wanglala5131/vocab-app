@@ -13,3 +13,6 @@ accents.txt
 
 # OS / editor
 .DS_Store
+
+# Downloaded reference data (Kanjium accents.txt, see docs/design.md)
+db/data/
