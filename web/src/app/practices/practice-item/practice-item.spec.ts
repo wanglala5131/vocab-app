@@ -133,6 +133,15 @@ describe('PracticeItem', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  it('AI review: sentence edited elsewhere meanwhile (409) asks to reload', () => {
+    const { fixture, el, button, changed } = render(pending);
+    button('AI 批改').click();
+    http.expectOne(`${baseUrl}/7/ai-review`).flush(null, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('批改時句子被改過了');
+    expect(changed).not.toHaveBeenCalled();
+  });
+
   describe('edit', () => {
     async function startEdit(practice: Practice, text: string) {
       const rendered = render(practice);

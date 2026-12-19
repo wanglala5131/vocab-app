@@ -122,7 +122,12 @@ export class PracticeItem {
       },
       error: (error: unknown) => {
         this.aiReviewing.set(false);
-        this.errorMessage.set(aiErrorMessage(error, '批改'));
+        // 409：等 AI 的時候句子在別的地方被改掉了，這份批改沒存
+        this.errorMessage.set(
+          error instanceof HttpErrorResponse && error.status === 409
+            ? '批改時句子被改過了，請重新整理頁面再批改。'
+            : aiErrorMessage(error, '批改'),
+        );
       },
     });
   }
