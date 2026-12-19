@@ -98,7 +98,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
     await app.close();
   });
 
-  it('saves the review and its errors; unknown types become other', async () => {
+  it('saves the review and its errors; types are trimmed and lowercased, unknown ones become other', async () => {
     const res = await review().expect(200);
 
     expect(res.body).toMatchObject({
@@ -116,7 +116,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
       ]),
     ).toEqual([
       ['particle', null],
-      ['other', 'Conjugation'],
+      ['conjugation', null],
       ['other', 'grammar'],
     ]);
   });
