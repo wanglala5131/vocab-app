@@ -6,6 +6,7 @@ import { DataSource, QueryFailedError } from 'typeorm';
 
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { Word, WordLanguage } from './entities/word.entity.js';
+import { PitchAccentsService } from './pitch-accents.service.js';
 import { mockWords } from './words.mock.js';
 import { WordsService } from './words.service.js';
 
@@ -33,6 +34,10 @@ describe('WordsService', () => {
         { provide: getRepositoryToken(Word), useValue: wordRepository },
         { provide: DataSource, useValue: dataSource },
         { provide: MeaningsService, useValue: meaningsService },
+        {
+          provide: PitchAccentsService,
+          useValue: { findPitchAccent: vi.fn() },
+        },
       ],
     }).compile();
 

@@ -14,7 +14,7 @@ describe('WordsController', () => {
   const wordService = {
     getWords: vi.fn(() => mockWords),
     createWord: vi.fn(() => mockWords[0]),
-    getWord: vi.fn(() => mockWords[0]),
+    getWordWithKanjiumAccent: vi.fn(() => mockWords[0]),
   };
 
   beforeEach(async () => {
@@ -34,7 +34,7 @@ describe('WordsController', () => {
   });
   it('getWord: passes the id to the service and returns its result', () => {
     const result = controller.getWord(2);
-    expect(wordService.getWord).toHaveBeenCalledWith(2);
+    expect(wordService.getWordWithKanjiumAccent).toHaveBeenCalledWith(2);
     expect(result).toBe(mockWords[0]);
   });
   it('createWord: passes body to the service and returns its result', () => {

@@ -13,6 +13,7 @@ import {
 import type { AiFill } from './entities/ai-fill.entity.js';
 import type { JaPitchAccent } from './entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
+import { PitchAccentsService } from './pitch-accents.service.js';
 
 const result = {
   phonetic: '/x/',
@@ -70,8 +71,10 @@ describe('AiFillService.fill', () => {
   const serviceWith = (generateObject: () => Promise<unknown>) =>
     new AiFillService(
       { generateObject } as unknown as AiService,
+      new PitchAccentsService(
+        pitchAccentRepository as unknown as Repository<JaPitchAccent>,
+      ),
       repository as unknown as Repository<AiFill>,
-      pitchAccentRepository as unknown as Repository<JaPitchAccent>,
     );
 
   beforeEach(() => {

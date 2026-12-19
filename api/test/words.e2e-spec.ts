@@ -6,6 +6,7 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
+import { JaPitchAccent } from '../src/words/entities/ja-pitch-accent.entity.js';
 import {
   Word,
   WordLanguage,
@@ -321,7 +322,7 @@ describe('wordsController (e2e)', () => {
     const resGet = await request(app.getHttpServer())
       .get(`/words/${data.id}`)
       .expect(200);
-    expect(resGet.body).toEqual(data);
+    expect(resGet.body).toEqual({ ...data, kanjiumAccent: null });
   });
 
   it('/words (POST) failure and return error: nested data wrong format', async () => {
@@ -418,7 +419,60 @@ describe('wordsController (e2e)', () => {
     const res = await request(app.getHttpServer())
       .get(`/words/${data.id}`)
       .expect(200);
-    expect(res.body).toEqual(data);
+    expect(res.body).toEqual({ ...data, kanjiumAccent: null });
+  });
+
+  describe('/words/:id (GET) kanjiumAccent', () => {
+    beforeEach(async () => {
+      const accents = app.get<Repository<JaPitchAccent>>(
+        getRepositoryToken(JaPitchAccent),
+      );
+      await accents.deleteAll();
+      await accents.insert([
+        { word: '雪', reading: 'ゆき', accent: '2' },
+        { word: 'ああ', reading: '', accent: '0' },
+      ]);
+    });
+
+    const createAndGet = async (word: object) => {
+      const { body } = await request(app.getHttpServer())
+        .post('/words')
+        .send(word)
+        .expect(201);
+      const res = await request(app.getHttpServer())
+        .get(`/words/${body.id}`)
+        .expect(200);
+      return res.body as Record<string, unknown>;
+    };
+
+    it('Japanese: returns the Kanjium accent next to the saved one', async () => {
+      const word = await createAndGet({
+        word: '雪',
+        language: WordLanguage.Ja,
+        reading: 'ゆき',
+        pitchAccent: '0',
+      });
+      expect(word).toMatchObject({ pitchAccent: '0', kanjiumAccent: '2' });
+    });
+
+    it('kana-only word without a reading: found with the empty reading', async () => {
+      const word = await createAndGet({
+        word: 'ああ',
+        language: WordLanguage.Ja,
+      });
+      expect(word.kanjiumAccent).toBe('0');
+    });
+
+    it('not in Kanjium, or English: null', async () => {
+      const wrongReading = await createAndGet({
+        word: '雪',
+        language: WordLanguage.Ja,
+        reading: 'せつ',
+      });
+      expect(wrongReading.kanjiumAccent).toBeNull();
+      const english = await createAndGet(createWordEnDto);
+      expect(english.kanjiumAccent).toBeNull();
+    });
   });
 
   it('/words/:id  (GET) failure and return error: id is string', async () => {
@@ -438,7 +492,7 @@ describe('wordsController (e2e)', () => {
     const res = await request(app.getHttpServer())
       .get(`/words/${data.id}`)
       .expect(200);
-    expect(res.body).toEqual(data);
+    expect(res.body).toEqual({ ...data, kanjiumAccent: null });
     await request(app.getHttpServer()).delete(`/words/${data.id}`).expect(204);
     await request(app.getHttpServer()).get(`/words/${data.id}`).expect(404);
   });

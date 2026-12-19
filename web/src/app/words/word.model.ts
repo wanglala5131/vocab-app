@@ -48,6 +48,8 @@ export interface RandomWord extends Word {
 export interface WordDetail extends Word {
   meanings: Meaning[];
   links: Link[];
+  /** Kanjium 用單字＋讀音查到的重音，查不到或英文是 null */
+  kanjiumAccent: string | null;
 }
 
 export interface Meaning {

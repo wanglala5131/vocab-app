@@ -12,8 +12,8 @@ import {
 import { aiFillSchema, type AiFillResult } from './ai-fill.schema.js';
 import { AiFillDto } from './dto/ai-fill.dto.js';
 import { AiFill } from './entities/ai-fill.entity.js';
-import { JaPitchAccent } from './entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from './entities/word.entity.js';
+import { PitchAccentsService } from './pitch-accents.service.js';
 
 const LANGUAGE_INSTRUCTIONS: Record<WordLanguage, string> = {
   [WordLanguage.En]: `這是英文。definition 一定要用簡單的英文寫，像英英字典，不可以用中文。reading 填 null。
@@ -79,19 +79,10 @@ export class AiFillService {
 
   constructor(
     private readonly ai: AiService,
+    private pitchAccentService: PitchAccentsService,
     @InjectRepository(AiFill)
     private aiFillRepository: Repository<AiFill>,
-    @InjectRepository(JaPitchAccent)
-    private jaPitchAccentRepository: Repository<JaPitchAccent>,
   ) {}
-
-  async findPitchAccent(word: string, reading: string) {
-    const searchReading = word === reading ? '' : reading;
-    const pitchAccent = await this.jaPitchAccentRepository.findOne({
-      where: { word, reading: searchReading },
-    });
-    return pitchAccent?.accent ?? null;
-  }
 
   private async withPitchAccent(
     language: WordLanguage,
@@ -103,7 +94,10 @@ export class AiFillService {
     let pitchAccentSource = null;
     let readingWarning = false;
     if (language === WordLanguage.Ja && type === WordType.Word) {
-      pitchAccent = await this.findPitchAccent(word, reading);
+      pitchAccent = await this.pitchAccentService.findPitchAccent(
+        word,
+        reading,
+      );
       if (pitchAccent) {
         pitchAccentSource = 'kanjium';
       } else {

@@ -19,6 +19,12 @@
       @if (w.pitchAccent !== null) {
         <span class="tag" title="重音">[{{ w.pitchAccent }}]</span>
       }
+      <!-- 跟自己存的不一樣（或沒存）才顯示，自己去改 -->
+      @if (w.kanjiumAccent !== null && w.kanjiumAccent !== w.pitchAccent) {
+        <span class="kanjium" [title]="w.pitchAccent === null ? '還沒填重音' : '跟你存的重音不一樣'"
+          >Kanjium：[{{ w.kanjiumAccent }}]</span
+        >
+      }
       @if (w.phonetic) {
         <span>{{ w.phonetic }}</span>
       }

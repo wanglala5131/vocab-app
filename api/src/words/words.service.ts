@@ -13,6 +13,7 @@ import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
 import { Link, Word, WordLanguage, WordType } from './entities/word.entity.js';
+import { PitchAccentsService } from './pitch-accents.service.js';
 
 @Injectable()
 export class WordsService {
@@ -21,6 +22,7 @@ export class WordsService {
     private wordRepository: Repository<Word>,
     private dataSource: DataSource,
     private meaningsService: MeaningsService,
+    private pitchAccentService: PitchAccentsService,
   ) {}
 
   async getWords(language?: WordLanguage): Promise<Word[]> {
@@ -80,6 +82,19 @@ export class WordsService {
       throw new NotFoundException('Word not found');
     }
     return data;
+  }
+
+  /** 查看單字用：多帶 Kanjium 的重音，跟自己存的比較交給前端。英文是 null */
+  async getWordWithKanjiumAccent(id: number) {
+    const word = await this.getWord(id);
+    const kanjiumAccent =
+      word.language === WordLanguage.Ja
+        ? await this.pitchAccentService.findPitchAccent(
+            word.word,
+            word.reading ?? '',
+          )
+        : null;
+    return { ...word, kanjiumAccent };
   }
   async updateWord(id: number, wordFields: UpdateWordDto): Promise<Word> {
     await this.getWord(id);

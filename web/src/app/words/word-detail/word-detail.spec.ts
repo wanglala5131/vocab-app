@@ -51,6 +51,7 @@ const detail: WordDetail = {
       createdAt: '2026-12-16T00:00:00.000Z',
     },
   ],
+  kanjiumAccent: '1',
 };
 
 describe('WordDetailPage', () => {
@@ -100,6 +101,25 @@ describe('WordDetailPage', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
     expect(text).toContain('練習過的句子');
     expect(text).toContain('昨日は雨を降りました。');
+    // 跟 Kanjium 一樣就不提示
+    expect(text).not.toContain('Kanjium');
+  });
+
+  it.each([
+    ['different from the saved accent', '0', '[0]'],
+    ['no accent saved yet', null, null],
+  ])('Kanjium accent %s: shown next to it', async (_name, pitchAccent, saved) => {
+    const fixture = render('1');
+    http.expectOne(`${baseUrl}/1`).flush({ ...detail, pitchAccent, kanjiumAccent: '2' });
+    await settle();
+    http.expectOne(`${baseUrl}/1/practices`).flush([]);
+    await fixture.whenStable();
+
+    const text: string = fixture.nativeElement.textContent;
+    expect(text).toContain('Kanjium：[2]');
+    if (saved) {
+      expect(text).toContain(saved);
+    }
   });
 
   it('shows "not found" for 404, without a retry button', async () => {

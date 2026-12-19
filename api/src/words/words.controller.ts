@@ -80,12 +80,12 @@ export class WordsController {
   /**
    * 查看一個單字
    *
-   * @remarks 包含意思（置頂的排前面）、每個意思的例句、連結
+   * @remarks 包含意思（置頂的排前面）、每個意思的例句、連結，日文多帶 Kanjium 的重音（kanjiumAccent，查不到是 null）
    */
   @Get(':id')
   @ApiNotFoundResponse({ description: '找不到這個單字' })
   getWord(@Param('id', ParseIntPipe, IdRangePipe) id: number) {
-    return this.wordsService.getWord(id);
+    return this.wordsService.getWordWithKanjiumAccent(id);
   }
   /**
    * 修改單字
