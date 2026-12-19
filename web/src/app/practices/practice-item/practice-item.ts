@@ -1,11 +1,16 @@
 import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { aiErrorMessage } from '../../shared/ai-error-message';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
+import { formFieldDefaults } from '../../shared/form-field-defaults';
 import { Language } from '../../words/word.model';
 import { errorTypeLabel } from '../practice.constants';
 import { Practice } from '../practice.model';
@@ -15,11 +20,19 @@ import { ReviewDialog, ReviewDialogData } from '../review-dialog/review-dialog';
 
 /**
  * 一句練習：原句、批改結果（寫錯和改正的地方標出來）、錯誤說明（收合）、
- * AI 批改／自己填批改／刪除。改了或刪了用 output 通知外面，外面負責更新清單
+ * 改句子／AI 批改／自己填批改／刪除。改了或刪了用 output 通知外面，外面負責更新清單
  */
 @Component({
   selector: 'app-practice-item',
-  imports: [DatePipe, MatButtonModule, MatProgressSpinnerModule],
+  imports: [
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+  ],
+  providers: [formFieldDefaults],
   templateUrl: './practice-item.html',
   styleUrl: './practice-item.scss',
 })
@@ -37,6 +50,9 @@ export class PracticeItem {
 
   protected readonly aiReviewing = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  /** 改句子時輸入框的內容；null 是沒在改 */
+  protected readonly draft = signal<string | null>(null);
+  protected readonly saving = signal(false);
 
   protected readonly reviewed = computed(() => this.practice().status === 'reviewed');
   protected readonly original = computed(() =>
@@ -58,6 +74,42 @@ export class PracticeItem {
 
   protected typeLabel(type: string): string {
     return errorTypeLabel(this.language(), type);
+  }
+
+  protected startEdit(): void {
+    this.errorMessage.set(null);
+    this.draft.set(this.practice().sentence);
+  }
+
+  protected cancelEdit(): void {
+    this.draft.set(null);
+  }
+
+  protected saveEdit(): void {
+    const sentence = this.draft()?.trim();
+    if (!sentence || this.saving()) {
+      return;
+    }
+    // 沒改就不送，批改照樣留著
+    if (sentence === this.practice().sentence) {
+      this.draft.set(null);
+      return;
+    }
+    this.saving.set(true);
+    this.errorMessage.set(null);
+    this.api.updatePractice(this.practice().id, sentence).subscribe({
+      next: (practice) => {
+        this.saving.set(false);
+        this.draft.set(null);
+        this.changed.emit(practice);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.errorMessage.set(
+          error.status === 0 ? '連不到伺服器，請確認後端有開。' : '儲存失敗，請稍後再試。',
+        );
+      },
+    });
   }
 
   protected aiReview(): void {

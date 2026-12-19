@@ -15,12 +15,34 @@
   <span class="date">{{ p.createdAt | date: 'M/d' }}</span>
 </div>
 
-<!-- 寫錯的地方標紅、改正的地方標綠。完全正確時只顯示原句 -->
-<p class="sentence">
-  @for (segment of original(); track $index) {
-    <span [class.wrong]="segment.marked">{{ segment.text }}</span>
-  }
-</p>
+@if (draft() !== null) {
+  <form class="edit" (ngSubmit)="saveEdit()">
+    <mat-form-field>
+      <mat-label>改句子</mat-label>
+      <textarea
+        matInput
+        name="sentence"
+        rows="2"
+        [ngModel]="draft()"
+        (ngModelChange)="draft.set($event)"
+      ></textarea>
+    </mat-form-field>
+    @if (reviewed()) {
+      <p class="hint">句子改了的話，批改會清掉，要重新批改。</p>
+    }
+    <div class="actions">
+      <button mat-button type="button" (click)="cancelEdit()">取消</button>
+      <button mat-flat-button type="submit" [disabled]="!draft()?.trim() || saving()">儲存</button>
+    </div>
+  </form>
+} @else {
+  <!-- 寫錯的地方標紅、改正的地方標綠。完全正確時只顯示原句 -->
+  <p class="sentence">
+    @for (segment of original(); track $index) {
+      <span [class.wrong]="segment.marked">{{ segment.text }}</span>
+    }
+  </p>
+}
 
 @if (reviewed()) {
   <!-- 批改的結果放在一個區塊裡，跟自己寫的原句分開 -->
@@ -81,19 +103,23 @@
   <p class="error" role="alert">{{ message }}</p>
 }
 
-<div class="actions">
-  @if (aiReviewing()) {
-    <span class="reviewing" role="status">
-      <mat-spinner diameter="18" />
-      AI 批改中…
-    </span>
-  } @else {
-    <button mat-button type="button" (click)="aiReview()">
-      {{ reviewed() ? 'AI 再批改' : 'AI 批改' }}
-    </button>
-    <button mat-button type="button" (click)="openReview()">
-      {{ reviewed() ? '自己改' : '自己填批改' }}
-    </button>
-    <button mat-button type="button" class="delete" (click)="delete()">刪除</button>
-  }
-</div>
+<!-- 改句子時隱藏；AI 批改中整排換成進度，不能改句子 -->
+@if (draft() === null) {
+  <div class="actions">
+    @if (aiReviewing()) {
+      <span class="reviewing" role="status">
+        <mat-spinner diameter="18" />
+        AI 批改中…
+      </span>
+    } @else {
+      <button mat-button type="button" (click)="aiReview()">
+        {{ reviewed() ? 'AI 再批改' : 'AI 批改' }}
+      </button>
+      <button mat-button type="button" (click)="startEdit()">修改</button>
+      <button mat-button type="button" (click)="openReview()">
+        {{ reviewed() ? '自己改' : '自己填批改' }}
+      </button>
+      <button mat-button type="button" class="delete" (click)="delete()">刪除</button>
+    }
+  </div>
+}

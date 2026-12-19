@@ -152,3 +152,20 @@ summary {
 .error {
   color: var(--mat-sys-error);
 }
+
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+
+  .actions {
+    gap: 8px;
+  }
+}
+
+.hint {
+  margin: 0;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}

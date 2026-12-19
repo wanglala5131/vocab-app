@@ -133,6 +133,60 @@ describe('PracticeItem', () => {
     expect(changed).not.toHaveBeenCalled();
   });
 
+  describe('edit', () => {
+    async function startEdit(practice: Practice, text: string) {
+      const rendered = render(practice);
+      rendered.button('修改').click();
+      rendered.fixture.detectChanges();
+      await rendered.fixture.whenStable();
+      const textarea = rendered.el.querySelector('textarea')!;
+      textarea.value = text;
+      textarea.dispatchEvent(new Event('input'));
+      rendered.fixture.detectChanges();
+      return rendered;
+    }
+
+    it('saves the new sentence and emits the updated practice', async () => {
+      const { button, changed } = await startEdit(pending, ' 昨日は雨が降りました。 ');
+      button('儲存').click();
+
+      const req = http.expectOne({ method: 'PATCH', url: `${baseUrl}/7` });
+      expect(req.request.body).toEqual({ sentence: '昨日は雨が降りました。' });
+      const updated = { ...pending, sentence: '昨日は雨が降りました。' };
+      req.flush(updated);
+      expect(changed).toHaveBeenCalledWith(updated);
+    });
+
+    it('reviewed: warns that the review will be cleared', async () => {
+      const { el } = await startEdit(reviewed, 'x');
+      expect(el.textContent).toContain('批改會清掉');
+    });
+
+    it('same sentence: nothing is sent', async () => {
+      const { fixture, el, button, changed } = await startEdit(reviewed, reviewed.sentence);
+      button('儲存').click();
+      fixture.detectChanges();
+      expect(changed).not.toHaveBeenCalled();
+      expect(el.querySelector('textarea')).toBeNull();
+    });
+
+    it('cancel: back to the sentence, nothing is sent', async () => {
+      const { fixture, el, button } = await startEdit(pending, 'x');
+      button('取消').click();
+      fixture.detectChanges();
+      expect(el.querySelector('textarea')).toBeNull();
+      expect(el.querySelector('.sentence')?.textContent).toContain('昨日は雨を降りました。');
+    });
+
+    it('not offered while AI is reviewing', () => {
+      const { fixture, button } = render(pending);
+      button('AI 批改').click();
+      fixture.detectChanges();
+      expect(button('修改')).toBeUndefined();
+      http.expectOne(`${baseUrl}/7/ai-review`).flush(reviewed);
+    });
+  });
+
   it('delete: asks first, then deletes', () => {
     const { button, deleted } = render(pending);
     open.mockReturnValue({ afterClosed: () => of(true) });

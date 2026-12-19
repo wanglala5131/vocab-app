@@ -21,6 +21,11 @@ export class PracticesApi {
     return this.http.post<Practice>(this.baseUrl, body);
   }
 
+  /** 改句子。句子有變，批改會被清掉、回到 pending */
+  updatePractice(id: number, sentence: string): Observable<Practice> {
+    return this.http.patch<Practice>(`${this.baseUrl}/${id}`, { sentence });
+  }
+
   /** 請 AI 批改，取代舊的批改。失敗時練習不變，回 429／502／503 */
   aiReview(id: number): Observable<Practice> {
     return this.http.post<Practice>(`${this.baseUrl}/${id}/ai-review`, {});
