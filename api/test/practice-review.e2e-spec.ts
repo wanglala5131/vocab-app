@@ -158,6 +158,66 @@ describe('practice review and error stats (e2e)', () => {
     });
   });
 
+  describe('PATCH /practices/:id', () => {
+    const update = (id: number, body: object) =>
+      request(server()).patch(`/practices/${id}`).send(body);
+
+    it('new sentence: clears the review and goes back to pending', async () => {
+      const id = await createPractice(WordLanguage.En);
+      await request(server())
+        .put(`/practices/${id}/review`)
+        .send({
+          correctedSentence: 'x',
+          naturalSentence: 'y',
+          naturalExplanation: '- why',
+          errors: [error('tense', '- why')],
+        })
+        .expect(200);
+
+      const res = await update(id, { sentence: 'a new sentence' }).expect(200);
+
+      expect(res.body).toMatchObject({
+        id,
+        sentence: 'a new sentence',
+        status: 'pending',
+        reviewedBy: null,
+        correctedSentence: null,
+        naturalSentence: null,
+        naturalExplanation: null,
+        reviewedAt: null,
+        errors: [],
+      });
+      expect((await stats('language=en').expect(200)).body).toEqual([]);
+    });
+
+    it('same sentence: keeps the review', async () => {
+      const id = await createPractice(WordLanguage.En);
+      await review(id, ['tense']).expect(200);
+
+      const res = await update(id, { sentence: 'a sentence' }).expect(200);
+
+      expect(res.body.status).toBe('reviewed');
+      expect(res.body.errors).toHaveLength(1);
+    });
+
+    it.each([
+      ['empty sentence', { sentence: '' }],
+      ['missing sentence', {}],
+      ['sentence is not a string', { sentence: 1 }],
+      ['changing the word', { sentence: 'x', wordId: 1 }],
+    ])('%s: 400, nothing changed', async (_, body) => {
+      const id = await createPractice(WordLanguage.En);
+      await update(id, body).expect(400);
+
+      const practice = await practiceRepository.findOneBy({ id });
+      expect(practice?.sentence).toBe('a sentence');
+    });
+
+    it('practice does not exist: 404', async () => {
+      await update(999999, { sentence: 'x' }).expect(404);
+    });
+  });
+
   describe('DELETE /practices/:id', () => {
     it('deletes the practice and its errors', async () => {
       const id = await createPractice(WordLanguage.En);

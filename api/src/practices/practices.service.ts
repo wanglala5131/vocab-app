@@ -11,6 +11,7 @@ import { CURRENT_USER_ID } from '../common/constants.js';
 import { Meaning, Word, WordLanguage } from '../words/entities/word.entity.js';
 import { CreatePracticeDto } from './dto/create-practice.dto.js';
 import { ReviewPracticeDto } from './dto/review-practice.dto.js';
+import { UpdatePracticeDto } from './dto/update-practice.dto.js';
 import {
   Practice,
   PracticeError,
@@ -149,6 +150,29 @@ export class PracticesService {
         review.errors.map((error) => ({ ...error, practice: { id } })),
       );
     });
+  }
+
+  /** 改句子。舊的批改對不上新句子，清掉回到 pending */
+  async updatePractice(id: number, { sentence }: UpdatePracticeDto) {
+    const practice = await this.getPractice(id);
+    if (practice.sentence === sentence) {
+      return practice;
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      await manager.delete(PracticeError, { practice: { id } });
+
+      await manager.update(Practice, id, {
+        sentence,
+        status: PracticeStatus.Pending,
+        reviewedBy: null,
+        correctedSentence: null,
+        naturalSentence: null,
+        naturalExplanation: null,
+        reviewedAt: null,
+      });
+    });
+    return this.getPractice(id);
   }
 
   /** 錯誤統計：最近 days 天寫的句子裡，每種錯誤犯了幾次，多的排前面 */

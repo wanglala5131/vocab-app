@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Put,
   Query,
@@ -23,6 +24,7 @@ import { AiReviewService } from './ai-review.service.js';
 import { CreatePracticeDto } from './dto/create-practice.dto.js';
 import { ErrorStatsQueryDto } from './dto/error-stats-query.dto.js';
 import { ReviewPracticeDto } from './dto/review-practice.dto.js';
+import { UpdatePracticeDto } from './dto/update-practice.dto.js';
 import { PracticesService } from './practices.service.js';
 
 @Controller()
@@ -59,6 +61,20 @@ export class PracticesController {
   }
 
   /**
+   * 改句子
+   *
+   * @remarks 句子有變就清掉批改，回到 pending；跟原本一樣就不動
+   */
+  @Patch('/practices/:id')
+  @ApiNotFoundResponse({ description: '找不到這句練習' })
+  updatePractice(
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() body: UpdatePracticeDto,
+  ) {
+    return this.practicesService.updatePractice(id, body);
+  }
+
+  /**
    * 自己填批改
    *
    * @remarks 例如從別的地方拿到的修改。新的批改取代舊的
@@ -83,11 +99,6 @@ export class PracticesController {
     return this.practicesService.getErrorStats(language, days);
   }
 
-  /**
-   * 列出一個字的練習
-   *
-   * @remarks 包含每一句的錯誤
-   */
   /** 刪除一句練習，它的錯誤一起刪掉 */
   @Delete('/practices/:id')
   @HttpCode(204)
@@ -96,6 +107,11 @@ export class PracticesController {
     return this.practicesService.deletePractice(id);
   }
 
+  /**
+   * 列出一個字的練習
+   *
+   * @remarks 包含每一句的錯誤
+   */
   @Get('/words/:wordId/practices')
   @ApiNotFoundResponse({ description: '找不到這個單字' })
   getWordPractices(@Param('wordId', ParseIntPipe, IdRangePipe) wordId: number) {
