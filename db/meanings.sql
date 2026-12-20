@@ -1,3 +1,6 @@
+-- embedding 的 vector 型別來自 pgvector，要先開擴充（每個資料庫各一次）。映像檔要用 pgvector/pgvector:pg17
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE meanings (
     id INT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
     word_id INT NOT NULL REFERENCES words(id) ON DELETE CASCADE, 
@@ -10,7 +13,9 @@ CREATE TABLE meanings (
     -- 常見搭配，自由填寫，例如 plants wither, wither away
     collocations TEXT,
     is_pinned BOOLEAN DEFAULT false NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    -- 意思的向量（gemini-embedding-001，768 維）。還沒算或算失敗是 NULL
+    embedding vector(768)
 );
 
 -- INSERT INTO meanings (word_id,part_of_speech,definition,translation,synonyms,antonyms) VALUES
@@ -24,3 +29,7 @@ CREATE TABLE meanings (
 
 -- 2026-12-20 加常見搭配（開發、測試資料庫都跑過）：
 -- ALTER TABLE meanings ADD COLUMN collocations TEXT;
+
+-- 2026-12-20 加 embedding（開發、測試資料庫都跑過）：
+-- CREATE EXTENSION vector;
+-- ALTER TABLE meanings ADD COLUMN embedding vector(768);
