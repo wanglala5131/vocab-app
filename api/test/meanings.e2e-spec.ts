@@ -122,7 +122,7 @@ describe('meaningsController (e2e)', () => {
       .expect(400);
 
     const res = await request(app.getHttpServer()).get('/words').expect(200);
-    expect(res.body).toEqual([]);
+    expect(res.body).toEqual({ items: [], total: 0 });
   });
 
   // PATCH /meanings/:id
@@ -319,7 +319,7 @@ describe('meaningsController (e2e)', () => {
       const res = await request(app.getHttpServer())
         .get('/words?language=ja')
         .expect(200);
-      expect(res.body).toHaveLength(0);
+      expect(res.body.total).toBe(0);
     });
 
     // POST /words/:wordId/meanings：要查單字才知道語言

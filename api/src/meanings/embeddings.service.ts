@@ -52,6 +52,8 @@ export class EmbeddingsService {
       const meanings = await this.meaningRepository.find({
         where: { id: In(ids) },
         relations: { word: true },
+        // 沒指定順序的話，每次送給模型的順序可能不一樣
+        order: { id: 'ASC' },
       });
 
       const embeddingTexts = [];

@@ -146,3 +146,9 @@ export interface CreateLinkRequest {
   title: string;
   url: string;
 }
+
+/** 分頁的回應：這一頁的資料＋全部有幾筆（前端用來算總頁數） */
+export interface Page<T> {
+  items: T[];
+  total: number;
+}

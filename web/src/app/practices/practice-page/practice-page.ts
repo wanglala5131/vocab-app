@@ -15,6 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 
 import { LanguageStore } from '../../language';
 import { formFieldDefaults } from '../../shared/form-field-defaults';
@@ -55,7 +56,9 @@ export class PracticePage {
 
   protected readonly words = rxResource({
     params: () => this.language(),
-    stream: ({ params }) => this.api.getWords(params),
+    // 暫時一次拿 100 個（後端的上限），第 6 步改成跟單字列表一樣搜尋＋分頁
+    stream: ({ params }) =>
+      this.api.getWords({ language: params, pageSize: 100 }).pipe(map((page) => page.items)),
     defaultValue: [],
   });
 

@@ -12,6 +12,7 @@ import { isUniqueViolation } from '../common/database-errors.js';
 import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
+import { GetWordsDto } from './dto/get-words.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
 import { Link, Word, WordLanguage, WordType } from './entities/word.entity.js';
 import { PitchAccentsService } from './pitch-accents.service.js';
@@ -27,11 +28,18 @@ export class WordsService {
     private embeddingsService: EmbeddingsService,
   ) {}
 
-  async getWords(language?: WordLanguage): Promise<Word[]> {
+  async getWords(
+    query: GetWordsDto,
+  ): Promise<{ items: Word[]; total: number }> {
+    const { language, page, pageSize } = query;
     const lang = language ? { language } : {};
-    return await this.wordRepository.find({
+    const [items, total] = await this.wordRepository.findAndCount({
       where: { userId: CURRENT_USER_ID, ...lang },
+      order: { createdAt: 'DESC', id: 'DESC' },
+      take: pageSize,
+      skip: (page - 1) * pageSize,
     });
+    return { items, total };
   }
   async createWord(word: CreateWordDto): Promise<Word> {
     try {

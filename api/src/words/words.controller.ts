@@ -42,7 +42,7 @@ export class WordsController {
    */
   @Get()
   getWords(@Query() query: GetWordsDto) {
-    return this.wordsService.getWords(query.language);
+    return this.wordsService.getWords(query);
   }
   /**
    * 新增單字

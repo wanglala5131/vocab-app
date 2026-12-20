@@ -24,16 +24,16 @@ describe('WordsApi', () => {
     http.verify();
   });
 
-  it('getWords without language: no query string', () => {
+  it('getWords without options: no query string', () => {
     api.getWords().subscribe();
     const req = http.expectOne(baseUrl);
     expect(req.request.method).toBe('GET');
-    req.flush([]);
+    req.flush({ items: [], total: 0 });
   });
 
-  it('getWords with language: sends ?language=', () => {
-    api.getWords('ja').subscribe();
-    http.expectOne(`${baseUrl}?language=ja`).flush([]);
+  it('getWords with options: sends language, page and pageSize', () => {
+    api.getWords({ language: 'ja', page: 2, pageSize: 50 }).subscribe();
+    http.expectOne(`${baseUrl}?language=ja&page=2&pageSize=50`).flush({ items: [], total: 0 });
   });
 
   it('getRandomWords without count: leaves count to the backend', () => {

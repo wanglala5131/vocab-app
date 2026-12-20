@@ -54,7 +54,7 @@ describe('wordsController (e2e)', () => {
 
   it('/words (GET) success and return 200', async () => {
     const res = await request(app.getHttpServer()).get('/words').expect(200);
-    expect(res.body).toBeInstanceOf(Array);
+    expect(res.body).toEqual({ items: [], total: 0 });
   });
 
   describe('/words?language= (GET) filter by language', () => {
@@ -73,7 +73,7 @@ describe('wordsController (e2e)', () => {
       const res = await request(app.getHttpServer())
         .get(`/words?language=${WordLanguage.Ja}`)
         .expect(200);
-      const languages = res.body.map((item: Word) => item.language);
+      const languages = res.body.items.map((item: Word) => item.language);
       expect(languages).toEqual([WordLanguage.Ja]);
     });
 
@@ -82,13 +82,13 @@ describe('wordsController (e2e)', () => {
         .get(`/words?language=${WordLanguage.En}`)
         .expect(200);
 
-      const languages = res.body.map((item: Word) => item.language);
+      const languages = res.body.items.map((item: Word) => item.language);
       expect(languages).toEqual([WordLanguage.En]);
     });
 
     it('no language: returns words of every language', async () => {
       const res = await request(app.getHttpServer()).get('/words').expect(200);
-      const languages = res.body.map((item: Word) => item.language);
+      const languages = res.body.items.map((item: Word) => item.language);
       expect(languages).toContain(WordLanguage.Ja);
       expect(languages).toContain(WordLanguage.En);
     });
@@ -100,6 +100,68 @@ describe('wordsController (e2e)', () => {
     it('unknown query field: returns 400', async () => {
       await request(app.getHttpServer()).get('/words?lang=fr').expect(400);
     });
+  });
+
+  describe('/words (GET) pagination', () => {
+    const words = ['一', '二', '三', '四', '五'];
+    const list = (query: string) =>
+      request(app.getHttpServer()).get(`/words?language=ja&${query}`);
+
+    beforeEach(async () => {
+      // 一個一個存，created_at 才有先後
+      for (const word of words) {
+        await request(app.getHttpServer())
+          .post('/words')
+          .send({ word, language: WordLanguage.Ja })
+          .expect(201);
+      }
+    });
+
+    it('newest first, pages do not overlap, total is every word', async () => {
+      const first = await list('page=1&pageSize=2').expect(200);
+      const second = await list('page=2&pageSize=2').expect(200);
+      const last = await list('page=3&pageSize=2').expect(200);
+
+      const names = (res: { body: { items: Word[] } }) =>
+        res.body.items.map((item) => item.word);
+      expect(names(first)).toEqual(['五', '四']);
+      expect(names(second)).toEqual(['三', '二']);
+      expect(names(last)).toEqual(['一']);
+      expect(first.body.total).toBe(5);
+      expect(last.body.total).toBe(5);
+    });
+
+    it('same created_at: newer id first', async () => {
+      await wordRepository.update(
+        { language: WordLanguage.Ja },
+        { createdAt: new Date('2026-12-01') },
+      );
+      const res = await list('pageSize=5').expect(200);
+      expect(res.body.items.map((item: Word) => item.word)).toEqual([
+        '五',
+        '四',
+        '三',
+        '二',
+        '一',
+      ]);
+    });
+
+    it('no page or pageSize: first page of 20', async () => {
+      const res = await list('').expect(200);
+      expect(res.body.items).toHaveLength(5);
+    });
+
+    it('past the last page: empty items, total still counted', async () => {
+      const res = await list('page=9&pageSize=2').expect(200);
+      expect(res.body).toEqual({ items: [], total: 5 });
+    });
+
+    it.each(['page=0', 'page=1.5', 'pageSize=0', 'pageSize=101', 'page=abc'])(
+      '%s: returns 400',
+      async (query) => {
+        await list(query).expect(400);
+      },
+    );
   });
 
   describe('/words/random (GET)', () => {
@@ -339,7 +401,7 @@ describe('wordsController (e2e)', () => {
       .expect(400);
 
     const res = await request(app.getHttpServer()).get('/words').expect(200);
-    expect(res.body).toEqual([]);
+    expect(res.body).toEqual({ items: [], total: 0 });
   });
 
   it('/words (POST) pitch accent is saved as text, several allowed', async () => {

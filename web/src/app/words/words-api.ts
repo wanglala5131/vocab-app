@@ -8,6 +8,7 @@ import {
   AiFillResponse,
   CreateWordRequest,
   Language,
+  Page,
   RandomWord,
   Word,
   WordDetail,
@@ -20,10 +21,21 @@ export class WordsApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/words`;
 
-  /** 不帶語言就列出全部 */
-  getWords(language?: Language): Observable<Word[]> {
-    const params = language ? new HttpParams().set('language', language) : undefined;
-    return this.http.get<Word[]>(this.baseUrl, { params });
+  /** 新的在前面，分頁。不帶語言就列出全部；不帶 page、pageSize 由後端決定（1、20） */
+  getWords(
+    options: { language?: Language; page?: number; pageSize?: number } = {},
+  ): Observable<Page<Word>> {
+    let params = new HttpParams();
+    if (options.language) {
+      params = params.set('language', options.language);
+    }
+    if (options.page !== undefined) {
+      params = params.set('page', options.page);
+    }
+    if (options.pageSize !== undefined) {
+      params = params.set('pageSize', options.pageSize);
+    }
+    return this.http.get<Page<Word>>(this.baseUrl, { params });
   }
 
   /**

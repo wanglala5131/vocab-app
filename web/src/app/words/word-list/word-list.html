@@ -18,11 +18,11 @@
   <button mat-stroked-button (click)="words.reload()">再試一次</button>
 } @else if (words.isLoading()) {
   <mat-progress-bar mode="indeterminate" />
-} @else if (words.value().length === 0) {
+} @else if (words.value().total === 0) {
   <p class="empty">還沒有單字。</p>
 } @else {
   <mat-nav-list>
-    @for (word of words.value(); track word.id) {
+    @for (word of words.value().items; track word.id) {
       <a mat-list-item [routerLink]="['/words', word.id]">
         <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
              文字前面的換行會變成一個空白，單字就會往右偏 -->
@@ -38,4 +38,11 @@
       </a>
     }
   </mat-nav-list>
+  <mat-paginator
+    [length]="words.value().total"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    (page)="changePage($event)"
+  />
 }

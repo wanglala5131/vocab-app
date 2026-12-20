@@ -42,7 +42,9 @@ describe('PracticePage', () => {
     TestBed.inject(LanguageStore).set('ja');
     const fixture = TestBed.createComponent(PracticePage);
     TestBed.tick();
-    http.expectOne(`${api}/words?language=ja`).flush([word(1, '雨'), word(2, '学校')]);
+    http
+      .expectOne(`${api}/words?language=ja&pageSize=100`)
+      .flush({ items: [word(1, '雨'), word(2, '学校')], total: 2 });
     http.expectOne(`${api}/practices/error-stats?language=ja&days=30`).flush([
       { errorType: 'particle', count: 4 },
       { errorType: 'conjugation', count: 2 },
