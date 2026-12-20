@@ -49,7 +49,7 @@ notes 用台灣的繁體中文寫。`;
  * 快取的版本。改了給 AI 的指示、回傳格式或模型就 +1，
  * 舊版本的快取會被當成沒有，下次有人補同一個字時重問 AI 並取代
  */
-export const AI_FILL_VERSION = 2;
+export const AI_FILL_VERSION = 1;
 
 export function clearUnusedFields(
   type: WordType,
