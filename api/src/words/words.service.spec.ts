@@ -4,6 +4,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 
 import { DataSource, QueryFailedError } from 'typeorm';
 
+import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { Word, WordLanguage } from './entities/word.entity.js';
 import { PitchAccentsService } from './pitch-accents.service.js';
@@ -34,6 +35,10 @@ describe('WordsService', () => {
         { provide: getRepositoryToken(Word), useValue: wordRepository },
         { provide: DataSource, useValue: dataSource },
         { provide: MeaningsService, useValue: meaningsService },
+        {
+          provide: EmbeddingsService,
+          useValue: { embedMeanings: vi.fn(), clearEmbeddings: vi.fn() },
+        },
         {
           provide: PitchAccentsService,
           useValue: { findPitchAccent: vi.fn() },

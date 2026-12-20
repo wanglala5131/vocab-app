@@ -106,6 +106,13 @@ export class Meaning {
   @Column({ type: 'text', nullable: true })
   collocations: string | null;
 
+  /**
+   * 意思的向量（pgvector，768 維），還沒算或算失敗是 null。
+   * select: false：平常查詢不帶，不讓 768 個數字跟著單字一起回傳
+   */
+  @Column({ type: 'vector', length: 768, nullable: true, select: false })
+  embedding: number[] | null;
+
   @Column({ name: 'is_pinned', type: 'boolean' })
   isPinned: boolean;
 

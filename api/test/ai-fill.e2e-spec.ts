@@ -12,6 +12,11 @@ import { AiFill } from '../src/words/entities/ai-fill.entity.js';
 import { JaPitchAccent } from '../src/words/entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
+import { fakeVector } from './fake-embeddings.js';
+
+// AiService 整個換掉了，新增單字時算向量也要有假的
+const fakeEmbedMany = ({ values }: { values: string[] }) =>
+  Promise.resolve({ embeddings: values.map(fakeVector) });
 
 const body = { word: '雨', language: WordLanguage.Ja, type: WordType.Word };
 
@@ -58,7 +63,7 @@ describe('/words/ai-fill (e2e)', () => {
       imports: [AppModule],
     })
       .overrideProvider(AiService)
-      .useValue({ generateObject })
+      .useValue({ generateObject, embedMany: fakeEmbedMany })
       .compile();
 
     app = moduleFixture.createNestApplication();

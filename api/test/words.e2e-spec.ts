@@ -13,6 +13,7 @@ import {
   WordType,
 } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
+import { withFakeEmbeddings } from './fake-embeddings.js';
 
 const createWordDto = { word: '雨', language: WordLanguage.Ja };
 const createWordEnDto = { word: 'rain', language: WordLanguage.En };
@@ -40,9 +41,9 @@ describe('wordsController (e2e)', () => {
   let wordRepository: Repository<Word>;
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withFakeEmbeddings(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();

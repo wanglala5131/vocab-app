@@ -60,6 +60,29 @@ import { WordsModule } from './words/words.module.js';
         default: google('gemini-3.5-flash-lite'),
       },
       defaults: { timeout: '20s', retry: { attempts: 2 } },
+      // 呼叫時傳的 providerOptions 會整個蓋掉這裡的 google 設定（不會合併），
+      // 所以存的時候和搜尋時各註冊一個，維度和 taskType 都寫在這裡
+      embeddingModels: {
+        document: {
+          model: google.embeddingModel('gemini-embedding-001'),
+          providerOptions: {
+            google: {
+              outputDimensionality: 768,
+              taskType: 'RETRIEVAL_DOCUMENT',
+            },
+          },
+        },
+        query: {
+          model: google.embeddingModel('gemini-embedding-001'),
+          providerOptions: {
+            google: {
+              outputDimensionality: 768,
+              taskType: 'RETRIEVAL_QUERY',
+            },
+          },
+        },
+      },
+      embeddingDefaults: { timeout: '5s', retry: { attempts: 2 } },
     }),
   ],
   controllers: [AppController],

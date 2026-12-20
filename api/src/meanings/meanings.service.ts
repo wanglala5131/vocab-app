@@ -11,6 +11,7 @@ import { CURRENT_USER_ID } from '../common/constants.js';
 import { Example, Meaning, Word } from '../words/entities/word.entity.js';
 import { CreateMeaningDto } from './dto/create-meaning.dto.js';
 import { UpdateMeaningDto } from './dto/update-meaning.dto.js';
+import { EmbeddingsService } from './embeddings.service.js';
 import {
   isPartOfSpeechAllowed,
   PART_OF_SPEECH_LANGUAGE_MESSAGE,
@@ -24,6 +25,7 @@ export class MeaningsService {
     @InjectRepository(Word)
     private wordRepository: Repository<Word>,
     private dataSource: DataSource,
+    private embeddingsService: EmbeddingsService,
   ) {}
 
   async deleteMeaning(id: number) {
@@ -71,6 +73,7 @@ export class MeaningsService {
     const id = await this.dataSource.transaction(async (manager) => {
       return await this.addMeaning(manager, { ...meaning }, word);
     });
+    await this.embeddingsService.embedMeanings([id]);
     return await this.getOwnMeaning(id);
   }
 
@@ -114,8 +117,23 @@ export class MeaningsService {
         keysInMeaning.push(key);
       }
     }
+    // 轉成向量的文字有變才重算（見 toEmbeddingText）
+    const textChanged =
+      meaningField.definition !== undefined ||
+      meaningField.translation !== undefined ||
+      meaningField.synonyms !== undefined;
+
     if (keysInMeaning.length > 0) {
-      await this.meaningRepository.update({ id }, meaningField);
+      // 更新和清掉舊向量在同一個交易，交易外才呼叫 Gemini
+      await this.dataSource.transaction(async (manager) => {
+        await manager.update(Meaning, { id }, meaningField);
+        if (textChanged) {
+          await this.embeddingsService.clearEmbeddings([id], manager);
+        }
+      });
+    }
+    if (textChanged) {
+      await this.embeddingsService.embedMeanings([id]);
     }
     return this.getOwnMeaning(id);
   }

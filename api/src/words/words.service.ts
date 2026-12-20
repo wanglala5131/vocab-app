@@ -9,6 +9,7 @@ import { DataSource, In, Repository } from 'typeorm';
 
 import { CURRENT_USER_ID } from '../common/constants.js';
 import { isUniqueViolation } from '../common/database-errors.js';
+import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
@@ -23,6 +24,7 @@ export class WordsService {
     private dataSource: DataSource,
     private meaningsService: MeaningsService,
     private pitchAccentService: PitchAccentsService,
+    private embeddingsService: EmbeddingsService,
   ) {}
 
   async getWords(language?: WordLanguage): Promise<Word[]> {
@@ -33,24 +35,34 @@ export class WordsService {
   }
   async createWord(word: CreateWordDto): Promise<Word> {
     try {
-      const id = await this.dataSource.transaction(async (manager) => {
-        const { meanings = [], links = [], ...wordFields } = word;
-        const savedWord = await manager.save(Word, {
-          ...wordFields,
-          userId: CURRENT_USER_ID,
-        });
+      const { wordId, meaningsIds } = await this.dataSource.transaction(
+        async (manager) => {
+          const { meanings = [], links = [], ...wordFields } = word;
+          const savedWord = await manager.save(Word, {
+            ...wordFields,
+            userId: CURRENT_USER_ID,
+          });
 
-        for (const meaning of meanings) {
-          await this.meaningsService.addMeaning(manager, meaning, savedWord);
-        }
+          const meaningsIds = [];
+          for (const meaning of meanings) {
+            const meaningId = await this.meaningsService.addMeaning(
+              manager,
+              meaning,
+              savedWord,
+            );
+            meaningsIds.push(meaningId);
+          }
 
-        for (const link of links) {
-          await manager.save(Link, { ...link, word: savedWord });
-        }
-        return savedWord.id;
-      });
+          for (const link of links) {
+            await manager.save(Link, { ...link, word: savedWord });
+          }
+          return { wordId: savedWord.id, meaningsIds };
+        },
+      );
 
-      return await this.getWord(id);
+      await this.embeddingsService.embedMeanings(meaningsIds);
+
+      return await this.getWord(wordId);
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException('This word already exists');
@@ -97,18 +109,31 @@ export class WordsService {
     return { ...word, kanjiumAccent };
   }
   async updateWord(id: number, wordFields: UpdateWordDto): Promise<Word> {
-    await this.getWord(id);
+    const word = await this.getWord(id);
 
     // Fields that were not sent can still be keys with the value undefined.
     const hasValues = Object.values(wordFields).some(
       (value) => value !== undefined,
     );
+
+    // 單字和讀音在每個意思轉成向量的文字裡（見 toEmbeddingText），改了要重算所有意思
+    const textChanged =
+      wordFields.word !== undefined || wordFields.reading !== undefined;
+    const meaningIds = word.meanings.map((meaning) => meaning.id);
+
     if (hasValues) {
       try {
-        await this.wordRepository.update(
-          { id, userId: CURRENT_USER_ID },
-          wordFields,
-        );
+        // 更新和清掉舊向量在同一個交易：改成已經有的字（409）時一起還原
+        await this.dataSource.transaction(async (manager) => {
+          await manager.update(
+            Word,
+            { id, userId: CURRENT_USER_ID },
+            wordFields,
+          );
+          if (textChanged) {
+            await this.embeddingsService.clearEmbeddings(meaningIds, manager);
+          }
+        });
       } catch (error) {
         if (isUniqueViolation(error)) {
           throw new ConflictException('This word already exists');
@@ -116,6 +141,10 @@ export class WordsService {
           throw error;
         }
       }
+    }
+    // 交易外才呼叫 Gemini
+    if (textChanged) {
+      await this.embeddingsService.embedMeanings(meaningIds);
     }
     return await this.getWord(id);
   }

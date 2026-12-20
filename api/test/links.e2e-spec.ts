@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
+import { withFakeEmbeddings } from './fake-embeddings.js';
 
 const createLinkDto = { title: 'jisho', url: 'https://jisho.org/search/雨' };
 
@@ -24,9 +25,9 @@ describe('linksController (e2e)', () => {
   };
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withFakeEmbeddings(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();

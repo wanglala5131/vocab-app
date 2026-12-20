@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 
 import { Meaning, Word } from '../words/entities/word.entity.js';
 import { mockWords } from '../words/words.mock.js';
+import { EmbeddingsService } from './embeddings.service.js';
 import { MeaningsService } from './meanings.service.js';
 
 const dataSource = {
@@ -33,6 +34,10 @@ describe('MeaningsService', () => {
         { provide: getRepositoryToken(Word), useValue: wordRepository },
         { provide: getRepositoryToken(Meaning), useValue: meaningRepository },
         { provide: DataSource, useValue: dataSource },
+        {
+          provide: EmbeddingsService,
+          useValue: { embedMeanings: vi.fn(), clearEmbeddings: vi.fn() },
+        },
       ],
     }).compile();
 

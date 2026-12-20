@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { PracticeError } from '../src/practices/entities/practice.entity.js';
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
+import { withFakeEmbeddings } from './fake-embeddings.js';
 
 describe('practices (e2e)', () => {
   let app: INestApplication<App>;
@@ -32,9 +33,9 @@ describe('practices (e2e)', () => {
   };
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withFakeEmbeddings(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();

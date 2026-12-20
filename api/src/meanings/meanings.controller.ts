@@ -7,17 +7,34 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiConflictResponse, ApiNotFoundResponse } from '@nestjs/swagger';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
+import { BackfillEmbeddingsQueryDto } from './dto/backfill-embeddings-query.dto.js';
 import { CreateMeaningDto } from './dto/create-meaning.dto.js';
 import { UpdateMeaningDto } from './dto/update-meaning.dto.js';
+import { EmbeddingsService } from './embeddings.service.js';
 import { MeaningsService } from './meanings.service.js';
 
 @Controller()
 export class MeaningsController {
-  constructor(private readonly meaningService: MeaningsService) {}
+  constructor(
+    private readonly meaningService: MeaningsService,
+    private readonly embeddingsService: EmbeddingsService,
+  ) {}
+
+  /**
+   * 補算意思的向量
+   *
+   * @remarks 補向量是空的意思（新增時算失敗的、還沒算過的），一次最多 100 個。`remaining` 不是 0 就再呼叫一次。帶 `?all=true` 會先清掉所有向量，從頭重算
+   */
+  @Post('/meanings/embeddings/backfill')
+  @HttpCode(200)
+  backfillEmbeddings(@Query() { all }: BackfillEmbeddingsQueryDto) {
+    return this.embeddingsService.backfillEmbeddings(all);
+  }
 
   /**
    * 刪除意思

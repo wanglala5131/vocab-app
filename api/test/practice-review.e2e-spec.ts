@@ -9,6 +9,7 @@ import { Repository } from 'typeorm';
 import { Practice } from '../src/practices/entities/practice.entity.js';
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
+import { withFakeEmbeddings } from './fake-embeddings.js';
 
 const error = (errorType: string, explanation?: string) => ({
   original: 'a',
@@ -44,9 +45,9 @@ describe('practice review and error stats (e2e)', () => {
     request(server()).get(`/practices/error-stats?${query}`);
 
   beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await withFakeEmbeddings(
+      Test.createTestingModule({ imports: [AppModule] }),
+    ).compile();
 
     app = moduleFixture.createNestApplication();
     await app.init();
