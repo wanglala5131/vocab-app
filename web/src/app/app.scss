@@ -91,3 +91,88 @@ footer {
     display: none;
   }
 }
+
+// 選單按鈕：只有手機看得到
+.menu-button {
+  display: none;
+  margin-right: 8px;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+
+  svg {
+    display: block;
+  }
+}
+
+.backdrop {
+  display: none;
+}
+
+// 手機：連結收進從左邊滑出的側邊欄
+@media (max-width: 600px) {
+  .menu-button {
+    display: block;
+  }
+
+  nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: 240px;
+    margin: 0;
+    padding: 24px 0;
+    flex-direction: column;
+    gap: 0;
+    background: var(--mat-sys-surface);
+    box-shadow: var(--mat-sys-level3);
+    font: var(--mat-sys-title-medium);
+    // 關著的時候移到畫面外，也不能用 Tab 選到裡面的連結
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 200ms ease,
+      visibility 200ms;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+    }
+
+    a {
+      padding: 14px 24px;
+    }
+
+    // 側邊欄裡用左邊的色條標出目前的頁面，不用底線
+    a.active {
+      text-decoration: none;
+      box-shadow: inset 4px 0 var(--mat-sys-primary);
+      background: var(--mat-sys-surface-container);
+    }
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgb(0 0 0 / 32%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav {
+    transition: none;
+  }
+}

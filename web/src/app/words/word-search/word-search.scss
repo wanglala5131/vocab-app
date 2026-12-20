@@ -14,6 +14,16 @@
 
 .search-field {
   flex: 1;
+  // flex 的子元素預設不會縮得比內容小（輸入框內部預設 180px），手機上會超出去
+  min-width: 0;
   // 比預設的 56px 矮一點，跟旁邊的切換、按鈕比較接近（-3 是 44px）
   @include mat.form-field-density(-3);
+}
+
+// 手機上提示文字太長會被切掉，字小一點。
+// 只改 placeholder，不改輸入的字：iOS 的輸入框字小於 16px 時，點進去畫面會自動放大
+@media (max-width: 600px) {
+  .search-field input::placeholder {
+    font-size: 14px;
+  }
 }

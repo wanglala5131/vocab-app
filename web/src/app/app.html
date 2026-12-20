@@ -1,13 +1,30 @@
 <mat-toolbar>
+  <!-- 手機才看得到：打開側邊欄。用一般按鈕＋SVG，理由同下面的連結 -->
+  <button
+    type="button"
+    class="menu-button"
+    aria-label="選單"
+    aria-controls="main-nav"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" />
+    </svg>
+  </button>
   <a class="title" routerLink="/words">{{ title }}</a>
-  <!-- 一般連結就好：toolbar 每一頁都會載入，用 Material 按鈕會讓第一次載入變大 -->
-  <nav>
+  <!-- 一般連結就好：toolbar 每一頁都會載入，用 Material 按鈕會讓第一次載入變大。
+       手機時同一個 nav 變成側邊欄；點了任何一個連結就關起來 -->
+  <nav id="main-nav" [class.open]="menuOpen()" (click)="menuOpen.set(false)">
     <a routerLink="/words" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
       >單字</a
     >
     <a routerLink="/cards" routerLinkActive="active">單字卡</a>
     <a routerLink="/practice" routerLinkActive="active">練習</a>
   </nav>
+  @if (menuOpen()) {
+    <div class="backdrop" (click)="menuOpen.set(false)"></div>
+  }
   <span class="spacer"></span>
   <!-- 新增單字頁不顯示（路由的 data.lockLanguage），語言看標題就知道 -->
   @if (!languageLocked()) {

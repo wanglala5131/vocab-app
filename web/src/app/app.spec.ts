@@ -78,4 +78,37 @@ describe('App', () => {
     await fixture.whenStable();
     expect(footer().classList).toContain('on-current-page');
   });
+
+  it('menu button opens the side nav; a link, the backdrop or Escape closes it', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const menuButton = el.querySelector<HTMLButtonElement>('.menu-button')!;
+    const nav = el.querySelector('nav')!;
+    const open = async () => {
+      menuButton.click();
+      await fixture.whenStable();
+      expect(nav.classList).toContain('open');
+      expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    };
+
+    expect(nav.classList).not.toContain('open');
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+
+    await open();
+    nav.querySelector('a')!.click();
+    await fixture.whenStable();
+    expect(nav.classList).not.toContain('open');
+
+    await open();
+    el.querySelector<HTMLElement>('.backdrop')!.click();
+    await fixture.whenStable();
+    expect(nav.classList).not.toContain('open');
+    expect(el.querySelector('.backdrop')).toBeNull();
+
+    await open();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(nav.classList).not.toContain('open');
+  });
 });

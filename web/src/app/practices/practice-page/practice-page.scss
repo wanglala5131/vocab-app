@@ -29,9 +29,20 @@
   margin-bottom: 8px;
 }
 
-// 搜尋框佔掉按鈕以外的寬度
+// 搜尋框佔掉按鈕以外的寬度；太窄（手機）時按鈕換到下一行
+.toolbar {
+  flex-wrap: wrap;
+}
+
 .toolbar app-word-search {
-  flex: 1;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .toolbar > button {
+    width: 100%;
+  }
 }
 
 .chosen {
@@ -61,10 +72,8 @@
       no-repeat local,
     linear-gradient(to left, var(--mat-sys-surface) 30%, transparent) right center / 40px 100%
       no-repeat local,
-    linear-gradient(to right, rgb(0 0 0 / 8%), transparent) left center / 10px 100% no-repeat
-      scroll,
-    linear-gradient(to left, rgb(0 0 0 / 8%), transparent) right center / 10px 100% no-repeat
-      scroll;
+    linear-gradient(to right, rgb(0 0 0 / 8%), transparent) left center / 10px 100% no-repeat scroll,
+    linear-gradient(to left, rgb(0 0 0 / 8%), transparent) right center / 10px 100% no-repeat scroll;
 }
 
 .word-list {
