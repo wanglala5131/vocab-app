@@ -6,10 +6,13 @@ import { environment } from '../../environments/environment';
 import {
   AiFillRequest,
   AiFillResponse,
+  BackfillResult,
   CreateWordRequest,
   Language,
   Page,
   RandomWord,
+  SearchMode,
+  SearchResult,
   Word,
   WordDetail,
   WordType,
@@ -20,6 +23,35 @@ import {
 export class WordsApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/words`;
+
+  /** 搜尋單字。text 會分頁；meaning 只回最像的前 10 個，不送 page、pageSize */
+  searchWords(options: {
+    q: string;
+    language: Language;
+    mode: SearchMode;
+    page?: number;
+    pageSize?: number;
+  }): Observable<SearchResult> {
+    let params = new HttpParams()
+      .set('q', options.q)
+      .set('language', options.language)
+      .set('mode', options.mode);
+    if (options.mode === 'text' && options.page !== undefined) {
+      params = params.set('page', options.page);
+    }
+    if (options.mode === 'text' && options.pageSize !== undefined) {
+      params = params.set('pageSize', options.pageSize);
+    }
+    return this.http.get<SearchResult>(`${this.baseUrl}/search`, { params });
+  }
+
+  /** 幫還沒有向量的意思算向量，一次最多 100 個 */
+  backfillEmbeddings(): Observable<BackfillResult> {
+    return this.http.post<BackfillResult>(
+      `${environment.apiUrl}/meanings/embeddings/backfill`,
+      null,
+    );
+  }
 
   /** 新的在前面，分頁。不帶語言就列出全部；不帶 page、pageSize 由後端決定（1、20） */
   getWords(

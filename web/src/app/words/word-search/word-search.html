@@ -1,0 +1,28 @@
+<div class="word-search">
+  <mat-button-toggle-group
+    hideSingleSelectionIndicator
+    aria-label="搜尋方式"
+    [value]="mode()"
+    (change)="onModeChange($event.value)"
+  >
+    <mat-button-toggle value="text">文字</mat-button-toggle>
+    <mat-button-toggle value="meaning">意思</mat-button-toggle>
+  </mat-button-toggle-group>
+
+  <mat-form-field class="search-field">
+    <mat-icon matPrefix>search</mat-icon>
+    <input
+      matInput
+      [attr.aria-label]="mode() === 'text' ? '用文字搜尋' : '用意思搜尋'"
+      [placeholder]="mode() === 'text' ? '單字、讀音、解釋…' : '描述意思，按 Enter 搜尋'"
+      [value]="text()"
+      (input)="onInput($any($event.target).value)"
+      (keydown.enter)="onEnter()"
+    />
+    @if (text()) {
+      <button matSuffix mat-icon-button type="button" aria-label="清除搜尋" (click)="clear()">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </mat-form-field>
+</div>

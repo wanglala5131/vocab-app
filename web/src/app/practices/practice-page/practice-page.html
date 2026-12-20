@@ -71,9 +71,7 @@
     @if (words.error()) {
       <p class="error">讀取失敗，請稍後再試。</p>
       <button mat-stroked-button type="button" (click)="words.reload()">再試一次</button>
-    } @else if (words.isLoading()) {
-      <mat-progress-bar mode="indeterminate" />
-    } @else if (words.value().length === 0) {
+    } @else if (noWordsYet()) {
       <p class="muted">這個語言還沒有單字。</p>
       <a mat-button routerLink="/words/new">
         <mat-icon>add</mat-icon>
@@ -81,10 +79,7 @@
       </a>
     } @else {
       <div class="toolbar">
-        <mat-form-field class="search">
-          <mat-label>搜尋</mat-label>
-          <input matInput [value]="search()" (input)="search.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-word-search [(query)]="query" />
         <button
           mat-flat-button
           type="button"
@@ -95,23 +90,59 @@
         </button>
       </div>
 
-      <ul class="word-list">
-        @for (word of filteredWords(); track word.id) {
-          <li>
-            <mat-checkbox
-              [checked]="selectedIds().has(word.id)"
-              (change)="toggle(word, $event.checked)"
-            >
-              {{ word.word }}
-              @if (word.reading ?? word.phonetic; as pronunciation) {
-                <span class="muted">{{ pronunciation }}</span>
-              }
-            </mat-checkbox>
-          </li>
-        } @empty {
-          <li class="muted">找不到符合的字。</li>
+      <!-- 一直顯示，勾第一個字時才不會把下面的列表往下推 -->
+      <div class="chosen">
+        <span class="muted">已選：</span>
+        @if (selected().length > 0) {
+          <mat-chip-set class="chosen-chips" aria-label="已選的字">
+            @for (word of selected(); track word.id) {
+              <mat-chip (removed)="toggle(word, false)">
+                {{ word.word }}
+                <button matChipRemove [attr.aria-label]="'取消選 ' + word.word">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip>
+            }
+          </mat-chip-set>
+        } @else {
+          <span class="muted">還沒選字</span>
         }
-      </ul>
+      </div>
+
+      @if (words.isLoading()) {
+        <mat-progress-bar mode="indeterminate" />
+      } @else {
+        @if (words.value().missingEmbeddings; as missing) {
+          <app-missing-embeddings [count]="missing" (done)="words.reload()" />
+        }
+        <ul class="word-list">
+          @for (item of words.value().items; track item.word.id) {
+            @let word = item.word;
+            <li>
+              <mat-checkbox
+                [checked]="selectedIds().has(word.id)"
+                (change)="toggle(word, $event.checked)"
+              >
+                {{ word.word }}
+                @if (word.reading ?? word.phonetic; as pronunciation) {
+                  <span class="muted">{{ pronunciation }}</span>
+                }
+              </mat-checkbox>
+            </li>
+          } @empty {
+            <li class="muted">找不到符合的字。</li>
+          }
+        </ul>
+        @if (paged() && words.value().total > pageSize) {
+          <mat-paginator
+            hidePageSize
+            [length]="words.value().total"
+            [pageIndex]="pageIndex()"
+            [pageSize]="pageSize"
+            (page)="changePage($event)"
+          />
+        }
+      }
     }
   }
 }

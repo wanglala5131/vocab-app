@@ -6,11 +6,17 @@
   </a>
 </div>
 
+<app-word-search [(query)]="query" />
+
 <!-- 順序有意義：error 狀態下讀 value() 會丟錯，所以先檢查 error -->
 @if (words.error()) {
   <p class="error">
     @if (errorStatus() === 0) {
       連不到伺服器，請確認後端有開。
+    } @else if (errorStatus() === 429) {
+      AI 額度用完了，請改用文字搜尋或晚點再試。
+    } @else if (errorStatus() === 503) {
+      AI 暫時無法使用，請稍後再試。
     } @else {
       讀取失敗，請稍後再試。
     }
@@ -18,31 +24,46 @@
   <button mat-stroked-button (click)="words.reload()">再試一次</button>
 } @else if (words.isLoading()) {
   <mat-progress-bar mode="indeterminate" />
-} @else if (words.value().total === 0) {
-  <p class="empty">還沒有單字。</p>
 } @else {
-  <mat-nav-list>
-    @for (word of words.value().items; track word.id) {
-      <a mat-list-item [routerLink]="['/words', word.id]">
-        <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
-             文字前面的換行會變成一個空白，單字就會往右偏 -->
-        <span matListItemTitle>
-          <span>{{ word.word }}</span>
-          @if (word.type !== 'word') {
-            <span class="tag">{{ typeLabels[word.type] }}</span>
+  @if (words.value().missingEmbeddings; as missing) {
+    <app-missing-embeddings [count]="missing" (done)="words.reload()" />
+  }
+
+  @if (words.value().total === 0) {
+    <p class="empty">{{ isSearching() ? '找不到符合的字。' : '還沒有單字。' }}</p>
+  } @else {
+    <mat-nav-list>
+      @for (item of words.value().items; track item.word.id) {
+        @let word = item.word;
+        <a mat-list-item [routerLink]="['/words', word.id]">
+          <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
+               文字前面的換行會變成一個空白，單字就會往右偏 -->
+          <span matListItemTitle>
+            <span>{{ word.word }}</span>
+            @if (word.type !== 'word') {
+              <span class="tag">{{ typeLabels[word.type] }}</span>
+            }
+            @if (item.similarity !== null) {
+              <span class="similarity">{{ item.similarity | percent }}</span>
+            }
+          </span>
+          @if (word.reading ?? word.phonetic; as pronunciation) {
+            <span matListItemLine>{{ pronunciation }}</span>
           }
-        </span>
-        @if (word.reading ?? word.phonetic; as pronunciation) {
-          <span matListItemLine>{{ pronunciation }}</span>
-        }
-      </a>
+          @if (item.meaning) {
+            <span matListItemLine class="matched">{{ item.meaning.definition }}</span>
+          }
+        </a>
+      }
+    </mat-nav-list>
+    @if (paged()) {
+      <mat-paginator
+        [length]="words.value().total"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="pageSizeOptions"
+        (page)="changePage($event)"
+      />
     }
-  </mat-nav-list>
-  <mat-paginator
-    [length]="words.value().total"
-    [pageIndex]="pageIndex()"
-    [pageSize]="pageSize()"
-    [pageSizeOptions]="pageSizeOptions"
-    (page)="changePage($event)"
-  />
+  }
 }

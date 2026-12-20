@@ -1,0 +1,19 @@
+@use '@angular/material' as mat;
+
+// 元件本身預設是 inline，寬度不會撐開；改成 block，外面才能設寬度、間距
+:host {
+  display: block;
+}
+
+.word-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.search-field {
+  flex: 1;
+  // 比預設的 56px 矮一點，跟旁邊的切換、按鈕比較接近（-3 是 44px）
+  @include mat.form-field-density(-3);
+}

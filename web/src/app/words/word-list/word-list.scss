@@ -5,6 +5,10 @@
   justify-content: space-between;
 }
 
+app-word-search {
+  margin-bottom: 15px;
+}
+
 .error {
   color: var(--mat-sys-error);
 }
@@ -31,4 +35,16 @@ a[mat-list-item] {
 [matListItemLine] {
   color: var(--mat-sys-primary);
   margin-top: 0;
+}
+
+// 相似度：小字，放在單字後面
+.similarity {
+  margin-left: 8px;
+  font-size: 0.85rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// 對到的那個意思：灰色小字，不跟讀音搶
+[matListItemLine].matched {
+  color: var(--mat-sys-on-surface-variant);
 }

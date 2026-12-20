@@ -152,3 +152,27 @@ export interface Page<T> {
   items: T[];
   total: number;
 }
+
+/** text：文字有出現在單字、讀音、解釋…裡；meaning：用意思找（會呼叫 AI） */
+export type SearchMode = 'text' | 'meaning';
+
+/** GET /words/search 的每一筆 */
+export interface SearchResultItem {
+  word: Word;
+  /** 對到哪個意思；對到單字本身是 null */
+  meaning: { id: number; definition: string } | null;
+  /** 用意思搜尋才有，0–1，越大越像 */
+  similarity: number | null;
+}
+
+/** GET /words/search 的回應 */
+export interface SearchResult extends Page<SearchResultItem> {
+  /** 用意思搜尋才有：這個語言還有幾個意思沒有向量（搜不到） */
+  missingEmbeddings: number | null;
+}
+
+/** POST /meanings/embeddings/backfill 的回應 */
+export interface BackfillResult {
+  embedded: number;
+  remaining: number;
+}

@@ -10,16 +10,17 @@ import {
 import { rxResource } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
+import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { map } from 'rxjs';
 
 import { LanguageStore } from '../../language';
-import { formFieldDefaults } from '../../shared/form-field-defaults';
 import { Word } from '../../words/word.model';
+import { MissingEmbeddings } from '../../words/word-search/missing-embeddings';
+import { wordListResource } from '../../words/word-search/word-list-source';
+import { EMPTY_QUERY, WordQuery, WordSearch } from '../../words/word-search/word-search';
 import { WordsApi } from '../../words/words-api';
 import { ErrorStats } from '../error-stats/error-stats';
 import { Practice } from '../practice.model';
@@ -36,15 +37,16 @@ import { WritePractice } from '../write-practice/write-practice';
     RouterLink,
     MatButtonModule,
     MatCheckboxModule,
-    MatFormFieldModule,
+    MatChipsModule,
     MatIconModule,
-    MatInputModule,
+    MatPaginatorModule,
     MatProgressBarModule,
     ErrorStats,
+    MissingEmbeddings,
     PracticeItem,
+    WordSearch,
     WritePractice,
   ],
-  providers: [formFieldDefaults],
   templateUrl: './practice-page.html',
   styleUrl: './practice-page.scss',
 })
@@ -54,26 +56,39 @@ export class PracticePage {
 
   protected readonly state = signal<'setup' | 'writing' | 'done'>('setup');
 
-  protected readonly words = rxResource({
-    params: () => this.language(),
-    // 暫時一次拿 100 個（後端的上限），第 6 步改成跟單字列表一樣搜尋＋分頁
-    stream: ({ params }) =>
-      this.api.getWords({ language: params, pageSize: 100 }).pipe(map((page) => page.items)),
-    defaultValue: [],
+  protected readonly query = signal<WordQuery>(EMPTY_QUERY);
+  protected readonly isSearching = computed(() => this.query().q !== '');
+  /** 用意思搜尋只回前 10 個，不分頁 */
+  protected readonly paged = computed(() => !this.isSearching() || this.query().mode === 'text');
+
+  protected readonly pageSize = 50;
+  /** 第幾頁，從 0 開始。換語言或換搜尋回到第一頁 */
+  protected readonly pageIndex = linkedSignal(() => {
+    this.language();
+    this.query();
+    return 0;
   });
 
-  protected readonly search = signal('');
-  protected readonly filteredWords = computed(() => {
-    const keyword = this.search().trim().toLowerCase();
-    const words = this.words.value();
-    return keyword
-      ? words.filter(
-          (word) => word.word.toLowerCase().includes(keyword) || word.reading?.includes(keyword),
-        )
-      : words;
-  });
+  protected readonly words = wordListResource(() => ({
+    language: this.language(),
+    query: this.query(),
+    page: this.pageIndex() + 1,
+    pageSize: this.pageSize,
+  }));
 
-  /** 勾選的字，照勾選的順序。換語言就清空 */
+  /** 這個語言一個字都沒有（不是搜尋找不到）：不顯示搜尋框，改顯示新增單字 */
+  protected readonly noWordsYet = computed(
+    () =>
+      !this.words.error() &&
+      !this.words.isLoading() &&
+      !this.isSearching() &&
+      this.words.value().total === 0,
+  );
+
+  /**
+   * 勾選的字，照勾選的順序。存的是整個字，不是只存列表上的勾勾：
+   * 換頁、換搜尋時列表會換掉，勾過的字還是留著。換語言就清空
+   */
   protected readonly selected = linkedSignal<Word[]>(() => {
     this.language();
     return [];
@@ -109,6 +124,10 @@ export class PracticePage {
     this.selected.update((list) =>
       checked ? [...list, word] : list.filter((item) => item.id !== word.id),
     );
+  }
+
+  protected changePage(event: PageEvent): void {
+    this.pageIndex.set(event.pageIndex);
   }
 
   protected start(): void {

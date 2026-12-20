@@ -29,8 +29,42 @@
   margin-bottom: 8px;
 }
 
-.search {
+// 搜尋框佔掉按鈕以外的寬度
+.toolbar app-word-search {
   flex: 1;
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  // 固定高度：沒選字、有選字、出現捲軸時都一樣高，列表才不會動（量過 chip＋細捲軸約 52px）
+  height: 52px;
+
+  // 「已選：」不被後面的字擠成兩行
+  > .muted:first-child {
+    flex-shrink: 0;
+  }
+}
+
+// 已選的字排成一行，放不下的往右捲（不換行，列表才不會被往下推）
+.chosen-chips {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  // 還能往哪邊捲，那邊的邊緣就有陰影。
+  // 後兩層是固定在邊緣的陰影（scroll，用直線漸層，上下一樣深）；前兩層是跟背景同色的遮罩，跟著內容一起捲（local），
+  // 捲到底時遮罩剛好蓋住那一邊的陰影
+  background:
+    linear-gradient(to right, var(--mat-sys-surface) 30%, transparent) left center / 40px 100%
+      no-repeat local,
+    linear-gradient(to left, var(--mat-sys-surface) 30%, transparent) right center / 40px 100%
+      no-repeat local,
+    linear-gradient(to right, rgb(0 0 0 / 8%), transparent) left center / 10px 100% no-repeat
+      scroll,
+    linear-gradient(to left, rgb(0 0 0 / 8%), transparent) right center / 10px 100% no-repeat
+      scroll;
 }
 
 .word-list {

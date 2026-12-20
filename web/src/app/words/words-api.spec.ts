@@ -36,6 +36,29 @@ describe('WordsApi', () => {
     http.expectOne(`${baseUrl}?language=ja&page=2&pageSize=50`).flush({ items: [], total: 0 });
   });
 
+  it('searchWords text: sends page and pageSize', () => {
+    api.searchWords({ q: 'rain', language: 'en', mode: 'text', page: 2, pageSize: 20 }).subscribe();
+    http
+      .expectOne(`${baseUrl}/search?q=rain&language=en&mode=text&page=2&pageSize=20`)
+      .flush({ items: [], total: 0, missingEmbeddings: null });
+  });
+
+  it('searchWords meaning: no paging params (top 10 only)', () => {
+    api
+      .searchWords({ q: '下雨', language: 'ja', mode: 'meaning', page: 2, pageSize: 20 })
+      .subscribe();
+    http
+      .expectOne(`${baseUrl}/search?q=${encodeURIComponent('下雨')}&language=ja&mode=meaning`)
+      .flush({ items: [], total: 0, missingEmbeddings: 0 });
+  });
+
+  it('backfillEmbeddings: POST /meanings/embeddings/backfill', () => {
+    api.backfillEmbeddings().subscribe();
+    const req = http.expectOne(`${environment.apiUrl}/meanings/embeddings/backfill`);
+    expect(req.request.method).toBe('POST');
+    req.flush({ embedded: 3, remaining: 0 });
+  });
+
   it('getRandomWords without count: leaves count to the backend', () => {
     api.getRandomWords('en').subscribe();
     http.expectOne(`${baseUrl}/random?language=en`).flush([]);

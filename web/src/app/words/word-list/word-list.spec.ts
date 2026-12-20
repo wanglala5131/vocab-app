@@ -12,6 +12,9 @@ const baseUrl = `${environment.apiUrl}/words`;
 const listUrl = (language: string, page = 1, pageSize = 20) =>
   `${baseUrl}?language=${language}&page=${page}&pageSize=${pageSize}`;
 const page = (items: Word[], total = items.length) => ({ items, total });
+const searchUrl = (q: string, mode: 'text' | 'meaning') =>
+  `${baseUrl}/search?q=${encodeURIComponent(q)}&language=ja&mode=${mode}` +
+  (mode === 'text' ? '&page=1&pageSize=20' : '');
 
 function makeWord(overrides: Partial<Word>): Word {
   return {
@@ -97,7 +100,9 @@ describe('WordListPage', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('讀取失敗');
 
-    fixture.nativeElement.querySelector('button').click();
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+      .find((button) => button.textContent?.includes('再試一次'))!
+      .click();
     TestBed.tick();
     http.expectOne(listUrl('ja')).flush(page([makeWord({})]));
     await fixture.whenStable();
@@ -126,5 +131,110 @@ describe('WordListPage', () => {
     TestBed.inject(LanguageStore).set('en');
     TestBed.tick();
     http.expectOne(listUrl('en')).flush(page([]));
+  });
+
+  describe('search', () => {
+    async function search(fixture: ReturnType<typeof render>, q: string, mode = '文字') {
+      const el = fixture.nativeElement as HTMLElement;
+      [...el.querySelectorAll<HTMLButtonElement>('.mat-button-toggle-button')]
+        .find((button) => button.textContent?.includes(mode))!
+        .click();
+      const input = el.querySelector<HTMLInputElement>('app-word-search input')!;
+      input.value = q;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      TestBed.tick();
+    }
+
+    it('text: shows the matched meaning under the word, with a paginator', async () => {
+      const fixture = render();
+      http.expectOne(listUrl('ja')).flush(page([makeWord({})]));
+      await fixture.whenStable();
+
+      await search(fixture, '降る');
+      http.expectOne(searchUrl('降る', 'text')).flush({
+        items: [
+          {
+            word: makeWord({ id: 1 }),
+            meaning: { id: 9, definition: '空から降る水' },
+            similarity: null,
+          },
+        ],
+        total: 1,
+        missingEmbeddings: null,
+      });
+      await fixture.whenStable();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.matched')?.textContent).toContain('空から降る水');
+      expect(el.querySelector('.similarity')).toBeNull();
+      expect(el.querySelector('mat-paginator')).not.toBeNull();
+    });
+
+    it('meaning: shows similarity, no paginator; nothing found shows a message', async () => {
+      const fixture = render();
+      http.expectOne(listUrl('ja')).flush(page([makeWord({})]));
+      await fixture.whenStable();
+
+      await search(fixture, '下雨', '意思');
+      http.expectOne(searchUrl('下雨', 'meaning')).flush({
+        items: [
+          { word: makeWord({ id: 1 }), meaning: { id: 4, definition: 'rain' }, similarity: 0.704 },
+        ],
+        total: 1,
+        missingEmbeddings: 0,
+      });
+      await fixture.whenStable();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.similarity')?.textContent).toContain('70%');
+      expect(el.querySelector('mat-paginator')).toBeNull();
+      expect(el.querySelector('app-missing-embeddings')).toBeNull();
+
+      await search(fixture, 'zzz', '意思');
+      http
+        .expectOne(searchUrl('zzz', 'meaning'))
+        .flush({ items: [], total: 0, missingEmbeddings: 0 });
+      await fixture.whenStable();
+      expect(el.textContent).toContain('找不到符合的字');
+    });
+
+    it('missing vectors: backfill button, then searches again', async () => {
+      const fixture = render();
+      http.expectOne(listUrl('ja')).flush(page([]));
+      await fixture.whenStable();
+
+      await search(fixture, '下雨', '意思');
+      http
+        .expectOne(searchUrl('下雨', 'meaning'))
+        .flush({ items: [], total: 0, missingEmbeddings: 3 });
+      await fixture.whenStable();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('有 3 個意思還沒有向量');
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('補向量'))!.click();
+      http
+        .expectOne({ method: 'POST', url: `${environment.apiUrl}/meanings/embeddings/backfill` })
+        .flush({ embedded: 3, remaining: 0 });
+      TestBed.tick();
+      http
+        .expectOne(searchUrl('下雨', 'meaning'))
+        .flush({ items: [], total: 0, missingEmbeddings: 0 });
+      await fixture.whenStable();
+      expect(el.textContent).not.toContain('還沒有向量');
+    });
+
+    it('AI quota exceeded: suggests text search', async () => {
+      const fixture = render();
+      http.expectOne(listUrl('ja')).flush(page([]));
+      await fixture.whenStable();
+
+      await search(fixture, '下雨', '意思');
+      http
+        .expectOne(searchUrl('下雨', 'meaning'))
+        .flush(null, { status: 429, statusText: 'Too Many Requests' });
+      await fixture.whenStable();
+      expect(fixture.nativeElement.textContent).toContain('AI 額度用完了');
+    });
   });
 });

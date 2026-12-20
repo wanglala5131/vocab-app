@@ -43,7 +43,7 @@ describe('PracticePage', () => {
     const fixture = TestBed.createComponent(PracticePage);
     TestBed.tick();
     http
-      .expectOne(`${api}/words?language=ja&pageSize=100`)
+      .expectOne(`${api}/words?language=ja&page=1&pageSize=50`)
       .flush({ items: [word(1, '雨'), word(2, '学校')], total: 2 });
     http.expectOne(`${api}/practices/error-stats?language=ja&days=30`).flush([
       { errorType: 'particle', count: 4 },
@@ -70,16 +70,64 @@ describe('PracticePage', () => {
     expect((rows[1].querySelector('.bar') as HTMLElement).style.width).toBe('50%');
   });
 
-  it('search filters the word list; start is disabled until a word is chosen', async () => {
+  it('search asks the backend; chosen words stay chosen across searches and can be removed', async () => {
     const { fixture, el, button } = await render();
     expect(button('開始').disabled).toBe(true);
 
-    const search = el.querySelector<HTMLInputElement>('.search input')!;
+    el.querySelectorAll<HTMLInputElement>('.word-list input[type=checkbox]')[0].click();
+    fixture.detectChanges();
+    expect(el.querySelector('.chosen')?.textContent).toContain('雨');
+
+    const search = el.querySelector<HTMLInputElement>('app-word-search input')!;
     search.value = '学';
     search.dispatchEvent(new Event('input'));
+    search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    TestBed.tick();
+    http
+      .expectOne(
+        `${api}/words/search?q=${encodeURIComponent('学')}&language=ja&mode=text&page=1&pageSize=50`,
+      )
+      .flush({
+        items: [{ word: word(2, '学校'), meaning: null, similarity: null }],
+        total: 1,
+        missingEmbeddings: null,
+      });
+    await settle();
     fixture.detectChanges();
+
+    // 雨 不在搜尋結果裡，但還是選著
     expect(el.querySelector('.word-list')?.textContent).not.toContain('雨');
-    expect(el.querySelector('.word-list')?.textContent).toContain('学校');
+    expect(button('開始').textContent).toContain('1 個字');
+    el.querySelector<HTMLInputElement>('.word-list input[type=checkbox]')!.click();
+    fixture.detectChanges();
+    expect(button('開始').textContent).toContain('2 個字');
+
+    el.querySelector<HTMLButtonElement>('button[aria-label="取消選 雨"]')!.click();
+    fixture.detectChanges();
+    expect(button('開始').textContent).toContain('1 個字');
+    expect(el.querySelector('.chosen')?.textContent).not.toContain('雨');
+  });
+
+  it('more words than one page: paginator loads the next page', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    TestBed.inject(LanguageStore).set('ja');
+    const fixture = TestBed.createComponent(PracticePage);
+    TestBed.tick();
+    http
+      .expectOne(`${api}/words?language=ja&page=1&pageSize=50`)
+      .flush({ items: [word(1, '雨')], total: 60 });
+    http.expectOne(`${api}/practices/error-stats?language=ja&days=30`).flush([]);
+    await settle();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button.mat-mdc-paginator-navigation-next').click();
+    TestBed.tick();
+    http
+      .expectOne(`${api}/words?language=ja&page=2&pageSize=50`)
+      .flush({ items: [word(51, '霧')], total: 60 });
   });
 
   it('writes the chosen words one by one, then lists what was written', async () => {

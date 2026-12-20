@@ -163,3 +163,8 @@ h2 {
     }
   }
 }
+
+// 練習頁「已選」的字不換行（.mdc-evolution-chip-set__chips 是 Material 內部的元素，元件自己的 scss 選不到）
+.chosen-chips .mdc-evolution-chip-set__chips {
+  flex-wrap: nowrap;
+}
