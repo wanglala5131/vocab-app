@@ -117,6 +117,15 @@ describe('practice review and error stats (e2e)', () => {
       });
     });
 
+    it.each([WordLanguage.En, WordLanguage.Ja])(
+      'collocation is allowed in %s',
+      async (language) => {
+        const id = await createPractice(language);
+        const res = await review(id, ['collocation']).expect(200);
+        expect(res.body.errors[0].errorType).toBe('collocation');
+      },
+    );
+
     it('error type of another language: 409, nothing saved', async () => {
       const id = await createPractice(WordLanguage.En);
 

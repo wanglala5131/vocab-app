@@ -59,6 +59,9 @@
           @if (meaning.antonyms) {
             <span class="related">反義詞：{{ meaning.antonyms }}</span>
           }
+          @if (meaning.collocations) {
+            <span class="related">常見搭配：{{ meaning.collocations }}</span>
+          }
           @for (example of meaning.examples; track $index) {
             <span class="example">{{ example.sentence }}</span>
           }

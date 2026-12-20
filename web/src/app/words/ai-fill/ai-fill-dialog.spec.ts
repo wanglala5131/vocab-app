@@ -23,6 +23,7 @@ const response: AiFillResponse = {
       definition: '空から降る水',
       synonyms: null,
       antonyms: null,
+      collocations: null,
       examples: [{ sentence: '雨が降る。' }],
     },
     {
@@ -30,6 +31,7 @@ const response: AiFillResponse = {
       definition: '雨の降る天気',
       synonyms: null,
       antonyms: '晴れ',
+      collocations: null,
       examples: [{ sentence: '明日は雨だ。' }],
     },
   ],

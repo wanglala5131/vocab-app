@@ -22,7 +22,10 @@ const COMMON_INSTRUCTIONS = `你是幫台灣人學英文和日文的老師。使
 - naturalExplanation：說明 naturalSentence 為什麼比較自然（跟原句差在哪）。naturalSentence 是 null 就填 null
 - errors：一個錯誤只能有一種類型。同一個地方有兩種問題就拆成兩個，例如 have went → has gone 拆成 have → has（agreement）和 went → gone
 - explanation、naturalExplanation 用台灣的繁體中文，一點一行，每行用「- 」開頭
-- 完全正確時 errors 是空陣列`;
+- 完全正確時 errors 是空陣列
+- word-choice 和 collocation 的差別：
+  - word-choice：選錯字，字的意思不對，例如想說「借出」卻用 borrow
+  - collocation：字的意思大致對，但不跟句子裡的其他字這樣搭，例如 do a mistake（應該是 make）、把植物才用的 wither 用在人身上`;
 
 const LANGUAGE_INSTRUCTIONS: Record<WordLanguage, string> = {
   [WordLanguage.En]: `句子是英文。errorType 只能用：${EN_ERROR_TYPES.join(', ')}`,

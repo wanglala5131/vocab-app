@@ -78,6 +78,9 @@
           @if (meaning.antonyms) {
             <p class="related">反義詞：{{ meaning.antonyms }}</p>
           }
+          @if (meaning.collocations) {
+            <p class="related">常見搭配：{{ meaning.collocations }}</p>
+          }
           @if (meaning.examples.length > 0) {
             <ul class="examples">
               @for (example of meaning.examples; track example.id) {

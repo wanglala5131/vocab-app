@@ -42,6 +42,11 @@ export class CreateMeaningDto {
   @IsOptional()
   antonyms?: string;
 
+  /** 常見搭配，一個字串，自由填寫（不是陣列） */
+  @IsString()
+  @IsOptional()
+  collocations?: string;
+
   /** 置頂，預設 false。設成 true 時，examples 至少要有一句，否則回 400 */
   @IsBoolean()
   @IsOptional()

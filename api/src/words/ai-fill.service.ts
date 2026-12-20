@@ -36,19 +36,20 @@ conjugation 只有動詞才填，寫法照上面語言的說明。
 notes 只在有特別的使用情境時寫（例如書面語、對長輩不能用），否則填 null。`,
   [WordType.Phrase]: `這是片語或慣用語。要填讀音或音標。partOfSpeech 可以填 null，conjugation 填 null。
 notes 只在有特別的使用情境時寫（例如書面語、對長輩不能用），否則填 null。`,
-  [WordType.Grammar]: `這是文法。phonetic、reading、conjugation、partOfSpeech 都填 null。
+  [WordType.Grammar]: `這是文法。phonetic、reading、conjugation、partOfSpeech、collocations 都填 null。
 notes 一定要寫接續方式和用法，日文的接續方式寫成像「接續：動詞て形＋いる」。`,
 };
 
 const COMMON_INSTRUCTIONS = `你是幫中文母語者學英文和日文的字典編輯。使用者會給你一個字，請填好它的資料。
 只列常用的意思，最多 3 個，最常用的排前面。每個意思寫 2 個自然的例句。
+collocations 寫這個意思常跟哪些字一起用（主詞、受詞、介系詞、固定說法），只寫母語者真的常用的，不確定就少寫。
 notes 用台灣的繁體中文寫。`;
 
 /**
  * 快取的版本。改了給 AI 的指示、回傳格式或模型就 +1，
  * 舊版本的快取會被當成沒有，下次有人補同一個字時重問 AI 並取代
  */
-export const AI_FILL_VERSION = 1;
+export const AI_FILL_VERSION = 2;
 
 export function clearUnusedFields(
   type: WordType,
@@ -64,6 +65,7 @@ export function clearUnusedFields(
         meanings: result.meanings.map((meaning) => ({
           ...meaning,
           partOfSpeech: null,
+          collocations: null,
         })),
       };
     case WordType.Phrase:

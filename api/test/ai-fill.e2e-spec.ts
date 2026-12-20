@@ -37,6 +37,7 @@ const aiResult = {
       definition: '空から降る水',
       synonyms: null,
       antonyms: null,
+      collocations: '雨が降る, 雨がやむ',
       examples: [{ sentence: '雨が降っている。' }],
     },
   ],

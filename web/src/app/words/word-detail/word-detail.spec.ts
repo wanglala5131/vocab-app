@@ -31,6 +31,7 @@ const detail: WordDetail = {
       translation: '雨',
       synonyms: null,
       antonyms: null,
+      collocations: null,
       isPinned: true,
       createdAt: '2026-12-16T00:00:00.000Z',
       examples: [

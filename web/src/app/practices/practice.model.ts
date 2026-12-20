@@ -12,6 +12,7 @@ export type ErrorType =
   | 'number'
   | 'agreement'
   | 'word-choice'
+  | 'collocation'
   | 'word-order'
   | 'extra-word'
   | 'spelling'

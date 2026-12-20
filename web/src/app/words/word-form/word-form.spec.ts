@@ -152,6 +152,7 @@ describe('WordFormPage', () => {
               definition: '空から降る水',
               synonyms: null,
               antonyms: '晴れ',
+              collocations: '雨が降る, 雨がやむ',
               examples: [{ sentence: '雨が降る。' }, { sentence: '雨がやむ。' }],
             },
           ],
@@ -176,6 +177,7 @@ describe('WordFormPage', () => {
       partOfSpeech: 'noun',
       synonyms: '',
       antonyms: '晴れ',
+      collocations: '雨が降る, 雨がやむ',
     });
     expect(value.meanings[1].examples.map((example) => example.sentence)).toEqual([
       '雨が降る。',

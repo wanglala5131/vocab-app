@@ -41,6 +41,7 @@ type MeaningForm = FormGroup<{
   translation: FormControl<string>;
   synonyms: FormControl<string>;
   antonyms: FormControl<string>;
+  collocations: FormControl<string>;
   isPinned: FormControl<boolean>;
   examples: FormArray<ExampleForm>;
 }>;
@@ -136,6 +137,7 @@ export class WordFormPage {
           translation: [''],
           synonyms: [''],
           antonyms: [''],
+          collocations: [''],
           isPinned: [false],
           examples: this.fb.array<ExampleForm>([]),
         },
@@ -219,6 +221,7 @@ export class WordFormPage {
         partOfSpeech: meaning.partOfSpeech,
         synonyms: meaning.synonyms ?? '',
         antonyms: meaning.antonyms ?? '',
+        collocations: meaning.collocations ?? '',
       });
       for (const { sentence } of meaning.examples) {
         this.addExample(meaningForm);
@@ -275,6 +278,7 @@ export class WordFormPage {
         translation: optional(meaning.translation),
         synonyms: optional(meaning.synonyms),
         antonyms: optional(meaning.antonyms),
+        collocations: optional(meaning.collocations),
         isPinned: meaning.isPinned,
         examples: meaning.examples.map((example) => ({
           sentence: example.sentence.trim(),

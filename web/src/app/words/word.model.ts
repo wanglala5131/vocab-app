@@ -59,6 +59,7 @@ export interface Meaning {
   translation: string | null;
   synonyms: string | null;
   antonyms: string | null;
+  collocations: string | null;
   isPinned: boolean;
   createdAt: string;
   examples: Example[];
@@ -105,6 +106,7 @@ export interface AiFillMeaning {
   definition: string;
   synonyms: string | null;
   antonyms: string | null;
+  collocations: string | null;
   examples: { sentence: string }[];
 }
 
@@ -129,6 +131,7 @@ export interface CreateMeaningRequest {
   translation?: string;
   synonyms?: string;
   antonyms?: string;
+  collocations?: string;
   /** 設成 true 時 examples 至少要一句，不然後端回 400 */
   isPinned?: boolean;
   examples?: CreateExampleRequest[];

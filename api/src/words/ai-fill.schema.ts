@@ -20,6 +20,12 @@ export const aiFillSchema = z.object({
           .string()
           .nullable()
           .describe('反義詞，多個用逗號隔開。沒有就填 null'),
+        collocations: z
+          .string()
+          .nullable()
+          .describe(
+            '這個意思常見的搭配，2 到 5 個，用逗號隔開，例如 plants wither, wither away。沒有就填 null',
+          ),
         examples: z
           .array(z.object({ sentence: z.string().min(1) }))
           .min(1)

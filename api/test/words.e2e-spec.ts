@@ -25,6 +25,7 @@ const createFullWordDto = {
     {
       definition: 'fog',
       isPinned: true,
+      collocations: '霧が出る, 霧が晴れる',
       examples: [
         { sentence: '霧が出る' },
         { sentence: '霧が晴れる', notes: '晴れる＝散去' },
@@ -306,10 +307,12 @@ describe('wordsController (e2e)', () => {
     expect(data.meanings[0]).toMatchObject({
       definition: 'fog',
       isPinned: true,
+      collocations: '霧が出る, 霧が晴れる',
     });
     expect(data.meanings[1]).toMatchObject({
       definition: 'mist',
       isPinned: false,
+      collocations: null,
       examples: [],
     });
 

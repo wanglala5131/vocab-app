@@ -26,19 +26,22 @@ const result = {
       definition: '動作が進行中であることを表す',
       synonyms: null,
       antonyms: null,
+      collocations: '本を読んでいる',
       examples: [{ sentence: '本を読んでいる。' }],
     },
   ],
 };
 
 describe('clearUnusedFields', () => {
-  it('grammar: clears reading, phonetic, conjugation and part of speech', () => {
+  it('grammar: clears reading, phonetic, conjugation, part of speech and collocations', () => {
     expect(clearUnusedFields(WordType.Grammar, result)).toEqual({
       ...result,
       phonetic: null,
       reading: null,
       conjugation: null,
-      meanings: [{ ...result.meanings[0], partOfSpeech: null }],
+      meanings: [
+        { ...result.meanings[0], partOfSpeech: null, collocations: null },
+      ],
     });
   });
   it('phrase: clears only conjugation', () => {

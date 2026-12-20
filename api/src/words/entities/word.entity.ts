@@ -103,6 +103,9 @@ export class Meaning {
   @Column({ type: 'varchar', nullable: true })
   antonyms: string | null;
 
+  @Column({ type: 'text', nullable: true })
+  collocations: string | null;
+
   @Column({ name: 'is_pinned', type: 'boolean' })
   isPinned: boolean;
 
