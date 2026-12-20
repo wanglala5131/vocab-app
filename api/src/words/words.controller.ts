@@ -25,7 +25,9 @@ import { AiFillDto } from './dto/ai-fill.dto.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { GetRandomWordsDto } from './dto/get-random-words.dto.js';
 import { GetWordsDto } from './dto/get-words.dto.js';
+import { SearchWordsDto } from './dto/search-words.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
+import { SearchService } from './search.service.js';
 import { WordsService } from './words.service.js';
 
 @Controller('words')
@@ -33,7 +35,22 @@ export class WordsController {
   constructor(
     private readonly wordsService: WordsService,
     private readonly aiFillService: AiFillService,
+    private readonly searchService: SearchService,
   ) {}
+
+  /**
+   * 搜尋單字
+   *
+   * @remarks `mode=text`（預設）找文字有出現的字，分頁；`mode=meaning` 用意思找，只回最像的前 10 個，會呼叫 AI。要寫在 `GET /words/{id}` 前面，不然 `search` 會被當成 id
+   */
+  @Get('search')
+  @ApiTooManyRequestsResponse({ description: 'mode=meaning：AI 額度用完' })
+  @ApiServiceUnavailableResponse({
+    description: 'mode=meaning：AI 太忙或逾時',
+  })
+  search(@Query() query: SearchWordsDto) {
+    return this.searchService.search(query);
+  }
 
   /**
    * 列出單字

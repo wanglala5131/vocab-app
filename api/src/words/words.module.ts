@@ -7,6 +7,7 @@ import { AiFill } from './entities/ai-fill.entity.js';
 import { JaPitchAccent } from './entities/ja-pitch-accent.entity.js';
 import { Example, Link, Meaning, Word } from './entities/word.entity.js';
 import { PitchAccentsService } from './pitch-accents.service.js';
+import { SearchService } from './search.service.js';
 import { WordsController } from './words.controller.js';
 import { WordsService } from './words.service.js';
 
@@ -22,7 +23,7 @@ import { WordsService } from './words.service.js';
     ]),
     MeaningsModule,
   ],
-  providers: [WordsService, AiFillService, PitchAccentsService],
+  providers: [WordsService, AiFillService, PitchAccentsService, SearchService],
   controllers: [WordsController],
 })
 export class WordsModule {}

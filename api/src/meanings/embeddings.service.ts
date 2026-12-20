@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { EntityManager, In, IsNull, Repository } from 'typeorm';
 
+import { throwAiError } from '../common/ai-errors.js';
 import { CURRENT_USER_ID } from '../common/constants.js';
 import { Meaning } from '../words/entities/word.entity.js';
 
@@ -130,5 +131,24 @@ export class EmbeddingsService {
       where: { ...ownMeaning, embedding: IsNull() },
     });
     return { embedded, remaining };
+  }
+
+  /**
+   * 算搜尋文字的向量（query 模型）。失敗時丟出 HTTP 錯誤（429／503 等），搜尋沒有向量就做不了
+   */
+  async embedQuery(text: string): Promise<number[]> {
+    try {
+      const { embedding } = await this.ai.embed({
+        model: 'query',
+        value: text,
+        label: 'embed-query',
+      });
+      return embedding;
+    } catch (error) {
+      this.logger.warn(
+        `Embedding a search query failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      throwAiError(error);
+    }
   }
 }

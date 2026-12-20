@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 
 import { AiFillService } from './ai-fill.service.js';
 import { WordLanguage } from './entities/word.entity.js';
+import { SearchService } from './search.service.js';
 import { WordsController } from './words.controller.js';
 import { mockWords } from './words.mock.js';
 import { WordsService } from './words.service.js';
@@ -23,6 +24,7 @@ describe('WordsController', () => {
       providers: [
         { provide: WordsService, useValue: wordService },
         { provide: AiFillService, useValue: { fill: vi.fn() } },
+        { provide: SearchService, useValue: { search: vi.fn() } },
       ],
     }).compile();
 

@@ -1,0 +1,156 @@
+import { FakeEmbeddingModel, providerError } from '@nestjs/ai/testing';
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import { getRepositoryToken } from '@nestjs/typeorm';
+
+import request from 'supertest';
+import { App } from 'supertest/types.js';
+import { DataSource, Repository } from 'typeorm';
+
+import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
+import { AppModule } from './../src/app.module.js';
+import { withFakeEmbeddings } from './fake-embeddings.js';
+
+/**
+ * 依關鍵字決定方向的假向量：有 rain／雨 的指向第 0 維，有 eat／食 的指向第 1 維，
+ * 其他指向第 2 維。同方向的 cosine 距離是 0，互相垂直是 1
+ */
+function topicVector(text: string): number[] {
+  const vector = Array.from({ length: 768 }, () => 0);
+  if (/rain|雨|storm/.test(text)) vector[0] = 1;
+  if (/eat|食/.test(text)) vector[1] = 1;
+  if (vector.every((value) => value === 0)) vector[2] = 1;
+  return vector;
+}
+
+type SearchItem = {
+  word: { word: string };
+  meaning: { id: number; definition: string } | null;
+  similarity: number;
+};
+
+describe('GET /words/search (e2e)', () => {
+  let app: INestApplication<App>;
+  let dataSource: DataSource;
+  let model: FakeEmbeddingModel;
+  const server = () => app.getHttpServer();
+
+  const startApp = async (embeddingModel: FakeEmbeddingModel) => {
+    const moduleFixture: TestingModule = await withFakeEmbeddings(
+      Test.createTestingModule({ imports: [AppModule] }),
+      embeddingModel,
+    ).compile();
+    app = moduleFixture.createNestApplication();
+    await app.init();
+    dataSource = moduleFixture.get(DataSource);
+    return moduleFixture;
+  };
+
+  const createWord = (
+    word: string,
+    definitions: string[],
+    language = WordLanguage.En,
+  ) =>
+    request(server())
+      .post('/words')
+      .send({
+        word,
+        language,
+        meanings: definitions.map((definition) => ({ definition })),
+      })
+      .expect(201);
+
+  const searchByMeaning = (q: string, language = WordLanguage.En) =>
+    request(server())
+      .get('/words/search')
+      .query({ q, language, mode: 'meaning' });
+
+  beforeEach(async () => {
+    model = new FakeEmbeddingModel(({ values }) => ({
+      embeddings: values.map(topicVector),
+    }));
+    const moduleFixture = await startApp(model);
+    await moduleFixture
+      .get<Repository<Word>>(getRepositoryToken(Word))
+      .deleteAll();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  describe('mode=meaning', () => {
+    it('most similar first, one row per word with its closest meaning', async () => {
+      await createWord('drizzle', ['light rain']);
+      await createWord('lunch', ['a meal you eat at noon']);
+      // 兩個意思：一個跟下雨無關、一個有關，要留有關的那個
+      await createWord('pour', ['to serve a drink', 'to rain heavily']);
+
+      const res = await searchByMeaning('storm').expect(200);
+      const items = res.body.items as SearchItem[];
+
+      expect(
+        items
+          .map((item) => item.word.word)
+          .slice(0, 2)
+          .sort(),
+      ).toEqual(['drizzle', 'pour']);
+      expect(items.map((item) => item.word.word)).toHaveLength(3);
+      const pour = items.find((item) => item.word.word === 'pour')!;
+      expect(pour.meaning?.definition).toBe('to rain heavily');
+      expect(pour.similarity).toBeCloseTo(1);
+      expect(items[2]).toMatchObject({ word: { word: 'lunch' } });
+      expect(items[2].similarity).toBeCloseTo(0);
+      expect(res.body).toMatchObject({ total: 3, missingEmbeddings: 0 });
+    });
+
+    it('embeds the search text with the query model', async () => {
+      await searchByMeaning('storm').expect(200);
+      expect(model.lastCall?.values).toEqual(['storm']);
+      expect(model.lastCall?.options.providerOptions).toMatchObject({
+        google: { taskType: 'RETRIEVAL_QUERY', outputDimensionality: 768 },
+      });
+    });
+
+    it('only the given language; meanings without a vector are skipped and counted', async () => {
+      await createWord('drizzle', ['light rain']);
+      await createWord('雨', ['空から降る水'], WordLanguage.Ja);
+      const missing = await createWord('shower', ['brief rain']);
+      await dataSource.query(
+        'UPDATE meanings SET embedding = NULL WHERE word_id = $1',
+        [missing.body.id],
+      );
+
+      const res = await searchByMeaning('storm').expect(200);
+
+      expect(
+        (res.body.items as SearchItem[]).map((item) => item.word.word),
+      ).toEqual(['drizzle']);
+      expect(res.body.missingEmbeddings).toBe(1);
+    });
+
+    it('returns at most 10 words', async () => {
+      for (let i = 0; i < 11; i++) {
+        await createWord(`rain${i}`, ['rain']);
+      }
+      const res = await searchByMeaning('storm').expect(200);
+      expect(res.body.items).toHaveLength(10);
+    });
+
+    it('AI quota exceeded: returns 429', async () => {
+      await app.close();
+      await startApp(new FakeEmbeddingModel(() => providerError(429)));
+      await searchByMeaning('storm').expect(429);
+    });
+  });
+
+  describe('validation', () => {
+    it.each([
+      ['empty q', { q: '  ', language: 'en' }],
+      ['no language', { q: 'rain' }],
+      ['unknown mode', { q: 'rain', language: 'en', mode: 'sound' }],
+    ])('%s: returns 400', async (_name, query) => {
+      await request(server()).get('/words/search').query(query).expect(400);
+    });
+  });
+});
