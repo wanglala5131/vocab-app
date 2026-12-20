@@ -19,7 +19,7 @@ function topicVector(text: string): number[] {
   const vector = Array.from({ length: 768 }, () => 0);
   if (/rain|雨|storm/.test(text)) vector[0] = 1;
   if (/eat|食/.test(text)) vector[1] = 1;
-  if (vector.every((value) => value === 0)) vector[2] = 1;
+  if (!vector.includes(1)) vector[2] = 1;
   return vector;
 }
 
@@ -141,6 +141,118 @@ describe('GET /words/search (e2e)', () => {
       await app.close();
       await startApp(new FakeEmbeddingModel(() => providerError(429)));
       await searchByMeaning('storm').expect(429);
+    });
+  });
+
+  describe('mode=text', () => {
+    const searchByText = (query: Record<string, string | number>) =>
+      request(server())
+        .get('/words/search')
+        .query({ language: WordLanguage.En, ...query });
+    const names = (res: { body: { items: SearchItem[] } }) =>
+      res.body.items.map((item) => item.word.word);
+
+    it('matches the word, case-insensitive, and does not call AI', async () => {
+      await createWord('Rainbow', ['arc of colours']);
+      await createWord('snow', ['frozen water']);
+      const callsBefore = model.calls.length;
+
+      const res = await searchByText({ q: 'rain' }).expect(200);
+
+      expect(names(res)).toEqual(['Rainbow']);
+      expect(res.body.items[0]).toMatchObject({
+        meaning: null,
+        similarity: null,
+      });
+      expect(res.body).toMatchObject({ total: 1, missingEmbeddings: null });
+      expect(model.calls).toHaveLength(callsBefore);
+    });
+
+    it('matches the reading', async () => {
+      await request(server())
+        .post('/words')
+        .send({ word: '雨', language: WordLanguage.Ja, reading: 'あめ' })
+        .expect(201);
+      const res = await searchByText({ q: 'あめ', language: WordLanguage.Ja });
+      expect(names(res)).toEqual(['雨']);
+    });
+
+    it('matches a definition, translation or synonym and tells which meaning', async () => {
+      await request(server())
+        .post('/words')
+        .send({
+          word: 'wither',
+          language: WordLanguage.En,
+          meanings: [
+            { definition: 'to become dry and die' },
+            {
+              definition: 'to lose strength',
+              translation: '衰弱',
+              synonyms: 'fade, decline',
+            },
+          ],
+        })
+        .expect(201);
+
+      for (const q of ['lose strength', '衰弱', 'decline']) {
+        const res = await searchByText({ q }).expect(200);
+        expect(names(res)).toEqual(['wither']);
+        expect(res.body.items[0].meaning.definition).toBe('to lose strength');
+      }
+    });
+
+    it('one row per word even when several meanings match', async () => {
+      await createWord('run', ['to move fast', 'to move liquid']);
+      const res = await searchByText({ q: 'move' }).expect(200);
+      expect(names(res)).toEqual(['run']);
+      expect(res.body.total).toBe(1);
+    });
+
+    it('exact word first, then newest first', async () => {
+      await createWord('rain', ['water falling from clouds']);
+      await createWord('rainy', ['with a lot of rain']);
+      await createWord('drizzle', ['light rain']);
+
+      const res = await searchByText({ q: 'rain' }).expect(200);
+      expect(names(res)).toEqual(['rain', 'drizzle', 'rainy']);
+    });
+
+    it('paginates, total counts every match', async () => {
+      for (const word of ['rain1', 'rain2', 'rain3']) {
+        await createWord(word, ['x']);
+      }
+      const first = await searchByText({ q: 'rain', pageSize: 2 }).expect(200);
+      const second = await searchByText({ q: 'rain', pageSize: 2, page: 2 });
+
+      expect(names(first)).toEqual(['rain3', 'rain2']);
+      expect(names(second)).toEqual(['rain1']);
+      expect(first.body.total).toBe(3);
+    });
+
+    it('only the given language', async () => {
+      await createWord('rain', ['x']);
+      await createWord('rain', ['x'], WordLanguage.Ja);
+      const res = await searchByText({ q: 'rain' }).expect(200);
+      expect(res.body.total).toBe(1);
+    });
+
+    it('% and _ are matched literally', async () => {
+      await createWord('100%', ['all']);
+      await createWord('snake_case', ['x']);
+      await createWord('plain', ['x']);
+
+      expect(names(await searchByText({ q: '%' }))).toEqual(['100%']);
+      expect(names(await searchByText({ q: '_' }))).toEqual(['snake_case']);
+    });
+
+    it('no match: empty items', async () => {
+      await createWord('rain', ['x']);
+      const res = await searchByText({ q: 'zzz' }).expect(200);
+      expect(res.body).toEqual({
+        items: [],
+        total: 0,
+        missingEmbeddings: null,
+      });
     });
   });
 

@@ -1,4 +1,4 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, In, IsNull, Repository } from 'typeorm';
@@ -32,6 +32,45 @@ const SEARCH_BY_MEANING_SQL = `
   ORDER BY distance
   LIMIT $4
 `;
+
+/**
+ * 用文字搜尋的條件（WHERE 後面那段）。$1 使用者 id、$2 語言、$3 '%搜尋文字%'。
+ * 單字、讀音，或這個字任一個意思的解釋、中文翻譯、同義詞有出現搜尋文字（不分大小寫）
+ */
+const TEXT_SEARCH_WHERE = `
+  words.user_id = $1
+  AND words.language = $2
+  AND (
+    words.word ILIKE $3
+    OR words.reading ILIKE $3
+    OR words.id IN (
+      SELECT meanings.word_id FROM meanings
+      WHERE meanings.definition ILIKE $3
+        OR meanings.translation ILIKE $3
+        OR meanings.synonyms ILIKE $3
+    )
+  )
+`;
+
+/** 用文字搜尋的排序（ORDER BY 後面那段）。$4 搜尋文字：單字完全一樣的排最前面，其他新的在前面 */
+const TEXT_SEARCH_ORDER = `words.word = $4 DESC, words.created_at DESC, words.id DESC`;
+
+/** 對到單字或讀音就是 null；不然找第一個解釋、中文翻譯或同義詞有出現搜尋文字的意思 */
+function matchedMeaning(
+  word: Word,
+  q: string,
+): { id: number; definition: string } | null {
+  const contains = (text: string | null) =>
+    text !== null && text.toLowerCase().includes(q.toLowerCase());
+  if (contains(word.word) || contains(word.reading)) {
+    return null;
+  }
+  const meaning = word.meanings.find(
+    (m) =>
+      contains(m.definition) || contains(m.translation) || contains(m.synonyms),
+  );
+  return meaning ? { id: meaning.id, definition: meaning.definition } : null;
+}
 
 export interface SearchResultItem {
   word: Word;
@@ -104,8 +143,45 @@ export class SearchService {
     return { items, total: items.length, missingEmbeddings };
   }
 
-  private searchByText(_query: SearchWordsDto): Promise<SearchResult> {
-    // 5a 再做
-    throw new NotImplementedException('Text search is not implemented yet');
+  private async searchByText(query: SearchWordsDto): Promise<SearchResult> {
+    const { q, language, page, pageSize } = query;
+    // % 和 _ 在 ILIKE 裡有特別意思，使用者輸入的要跳脫，才會照字面比對
+    const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
+    // 條件用 $1–$3，排序多用 $4。PostgreSQL 要求傳的值剛好是 SQL 用到的數量
+    const whereParams = [CURRENT_USER_ID, language, pattern];
+
+    const [rows, countRows]: [{ id: number }[], { total: string }[]] =
+      await Promise.all([
+        this.dataSource.query(
+          `SELECT words.id FROM words WHERE ${TEXT_SEARCH_WHERE} ORDER BY ${TEXT_SEARCH_ORDER} LIMIT $5 OFFSET $6`,
+          [...whereParams, q, pageSize, (page - 1) * pageSize],
+        ),
+        this.dataSource.query(
+          `SELECT COUNT(*) AS total FROM words WHERE ${TEXT_SEARCH_WHERE}`,
+          whereParams,
+        ),
+      ]);
+    // COUNT 回傳的是 bigint，pg 會轉成字串
+    const total = Number(countRows[0].total);
+    const ids = rows.map((row) => row.id);
+    if (ids.length === 0) {
+      return { items: [], total, missingEmbeddings: null };
+    }
+
+    // 用 id 查出單字和意思，照 SQL 的順序排回去
+    const words = await this.wordRepository.find({
+      where: { id: In(ids) },
+      relations: { meanings: true },
+      order: { meanings: { isPinned: 'DESC', createdAt: 'ASC', id: 'ASC' } },
+    });
+    const position = new Map(ids.map((id, index) => [id, index]));
+    words.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+
+    const items = words.map((word) => ({
+      word,
+      meaning: matchedMeaning(word, q),
+      similarity: null,
+    }));
+    return { items, total, missingEmbeddings: null };
   }
 }
