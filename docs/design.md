@@ -254,6 +254,17 @@
 - **參考資料**（重音資料）和 AI 補字的快取是**所有人共用**的
 - 唯一限制要加上使用者：「同一個使用者」不能重複新增同一個字。不同使用者可以各自有一筆 `run`
 
+### 登入（2026-12-21 第 9 階段設計）
+- **用 session，存在 PostgreSQL**，不用 JWT：
+  - 登入後在 `sessions` 表存一筆，瀏覽器拿到一個隨機 id 放在 cookie（`HttpOnly`，JavaScript 讀不到），每個請求用它查是誰
+  - 比較過 JWT（有簽名的 token 存在前端，伺服器驗簽名、不用查資料庫）：JWT 在過期前一直有效，要能登出、踢掉裝置得另外記錄；存在 `localStorage` 被 XSS 注入時會被偷走。它的好處（很多台伺服器不用共用資料）這裡用不到
+  - 不存在記憶體：第 10 階段的 Cloudflare Containers 閒置會休眠，記憶體裡的 session 會全部消失
+- **套件用 NestJS 官方的 `@nestjs/authentication`**：密碼雜湊（scrypt）、cookie 的安全設定、防時間差攻擊交給套件；使用者和 session 的資料存取、註冊和登入的邏輯、把 `CURRENT_USER_ID` 換掉自己寫
+- **前端和 API 放在同一個網址底下**：`/` 是 Angular，`/api/...` 轉給 NestJS。同一個來源，cookie 不會被當成第三方 cookie 擋掉、不需要 CORS，`SameSite=Lax` 能擋掉大部分 CSRF
+  - 原因：Cloudflare 給的 `*.pages.dev`、`*.workers.dev` 在公共後綴清單（Public Suffix List）裡，前後端分開放會被當成兩個網站，Safari 會擋後端的 cookie
+  - 本機用 Angular 開發伺服器的 proxy 把 `/api` 轉到 `localhost:3000`，結構跟正式環境一樣。後端加 `/api` 前綴，Swagger 從 `/api` 移到 `/docs`，拿掉 CORS 設定
+  - 要不要買自己的網域（網址好看、換主機網址不變）第 10 階段再決定，跟登入的設計無關
+
 ### 新增單字的流程
 1. 選語言，輸入單字
 2. 按「AI 補字」：後端問 Gemini（或用快取），回傳建議的內容。**這時候還沒有存進資料庫**（2026-12-16 改：原本是查字典）
