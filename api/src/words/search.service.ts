@@ -12,8 +12,14 @@ import { Meaning, Word, WordLanguage } from './entities/word.entity.js';
 const MEANING_SEARCH_LIMIT = 10;
 
 /**
- * 用意思搜尋：每個字只留最近的那個意思，再取最近的 $4 個字。
- * $1 使用者 id、$2 語言、$3 搜尋文字的向量（'[0.1,...]' 字串）、$4 最多幾個。
+ * 相似度低於這個的字不回傳（2026-12-21 用真的 Gemini 量過：要找的字 0.66–0.79、
+ * 有點相關 0.61–0.65、不相關 0.51–0.59）。換 embedding 模型時要重新量
+ */
+const MIN_SIMILARITY = 0.6;
+
+/**
+ * 用意思搜尋：每個字只留最近的那個意思，去掉距離超過 $5 的，再取最近的 $4 個字。
+ * $1 使用者 id、$2 語言、$3 搜尋文字的向量（'[0.1,...]' 字串）、$4 最多幾個、$5 最大距離。
  * 回傳的欄位：word_id、meaning_id、distance（<=> 的 cosine 距離，越小越像），distance 由小到大
  */
 const SEARCH_BY_MEANING_SQL = `
@@ -29,6 +35,7 @@ const SEARCH_BY_MEANING_SQL = `
       AND meanings.embedding IS NOT NULL
     ORDER BY meanings.word_id, distance
   ) AS best
+  WHERE distance <= $5
   ORDER BY distance
   LIMIT $4
 `;
@@ -115,6 +122,8 @@ export class SearchService {
         language,
         JSON.stringify(vector),
         MEANING_SEARCH_LIMIT,
+        // 相似度 = 1 - 距離
+        1 - MIN_SIMILARITY,
       ]);
 
     // SQL 只回 id，單字和意思另外查，再照 SQL 的順序（最像的在前面）組回去

@@ -80,7 +80,7 @@ describe('GET /words/search (e2e)', () => {
   });
 
   describe('mode=meaning', () => {
-    it('most similar first, one row per word with its closest meaning', async () => {
+    it('most similar first, one row per word with its closest meaning; unrelated words left out', async () => {
       await createWord('drizzle', ['light rain']);
       await createWord('lunch', ['a meal you eat at noon']);
       // 兩個意思：一個跟下雨無關、一個有關，要留有關的那個
@@ -95,13 +95,12 @@ describe('GET /words/search (e2e)', () => {
           .slice(0, 2)
           .sort(),
       ).toEqual(['drizzle', 'pour']);
-      expect(items.map((item) => item.word.word)).toHaveLength(3);
       const pour = items.find((item) => item.word.word === 'pour')!;
       expect(pour.meaning?.definition).toBe('to rain heavily');
       expect(pour.similarity).toBeCloseTo(1);
-      expect(items[2]).toMatchObject({ word: { word: 'lunch' } });
-      expect(items[2].similarity).toBeCloseTo(0);
-      expect(res.body).toMatchObject({ total: 3, missingEmbeddings: 0 });
+      // lunch 跟下雨無關（相似度 0），低於門檻，不回傳
+      expect(items).toHaveLength(2);
+      expect(res.body).toMatchObject({ total: 2, missingEmbeddings: 0 });
     });
 
     it('embeds the search text with the query model', async () => {
