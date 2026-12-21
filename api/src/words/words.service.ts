@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import {
   ConflictException,
   Injectable,
@@ -7,7 +8,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, In, Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { isUniqueViolation } from '../common/database-errors.js';
 import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
@@ -26,6 +26,7 @@ export class WordsService {
     private meaningsService: MeaningsService,
     private pitchAccentService: PitchAccentsService,
     private embeddingsService: EmbeddingsService,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async getWords(
@@ -34,7 +35,7 @@ export class WordsService {
     const { language, page, pageSize } = query;
     const lang = language ? { language } : {};
     const [items, total] = await this.wordRepository.findAndCount({
-      where: { userId: CURRENT_USER_ID, ...lang },
+      where: { userId: this.authenticationContext.requireUser().id, ...lang },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: pageSize,
       skip: (page - 1) * pageSize,
@@ -48,7 +49,7 @@ export class WordsService {
           const { meanings = [], links = [], ...wordFields } = word;
           const savedWord = await manager.save(Word, {
             ...wordFields,
-            userId: CURRENT_USER_ID,
+            userId: this.authenticationContext.requireUser().id,
           });
 
           const meaningsIds = [];
@@ -81,7 +82,7 @@ export class WordsService {
   }
   async getWord(id: number): Promise<Word> {
     const data = await this.wordRepository.findOne({
-      where: { id, userId: CURRENT_USER_ID },
+      where: { id, userId: this.authenticationContext.requireUser().id },
       relations: {
         meanings: {
           examples: true,
@@ -135,7 +136,7 @@ export class WordsService {
         await this.dataSource.transaction(async (manager) => {
           await manager.update(
             Word,
-            { id, userId: CURRENT_USER_ID },
+            { id, userId: this.authenticationContext.requireUser().id },
             wordFields,
           );
           if (textChanged) {
@@ -158,7 +159,10 @@ export class WordsService {
   }
   async deleteWord(id: number) {
     await this.getWord(id);
-    await this.wordRepository.delete({ id, userId: CURRENT_USER_ID });
+    await this.wordRepository.delete({
+      id,
+      userId: this.authenticationContext.requireUser().id,
+    });
     return;
   }
   /**
@@ -170,13 +174,12 @@ export class WordsService {
     count: number,
     types?: WordType[],
   ): Promise<Word[]> {
+    const userId = this.authenticationContext.requireUser().id;
     // 1. 只查 words，LIMIT 才是「幾個字」
     const query = this.wordRepository
       .createQueryBuilder('words')
       .select('words.id')
-      .where('words.userId = :userId', {
-        userId: CURRENT_USER_ID,
-      })
+      .where('words.userId = :userId', { userId })
       .andWhere('words.language = :language', { language });
     if (types && types.length > 0) {
       query.andWhere('words.type IN (:...types)', { types });
@@ -189,7 +192,7 @@ export class WordsService {
 
     // 2. 用 id 查出單字、意思、例句
     const words = await this.wordRepository.find({
-      where: { id: In(ids), userId: CURRENT_USER_ID },
+      where: { id: In(ids), userId },
       relations: { meanings: { examples: true } },
       order: {
         meanings: {

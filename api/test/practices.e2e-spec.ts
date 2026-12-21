@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
@@ -10,18 +9,18 @@ import { PracticeError } from '../src/practices/entities/practice.entity.js';
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 describe('practices (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let errorRepository: Repository<PracticeError>;
   let wordId: number;
   let meaningId: number;
 
-  const server = () => app.getHttpServer();
-  const createPractice = (body: object) =>
-    request(server()).post('/practices').send(body);
+  const createPractice = (body: object) => http.post('/practices').send(body);
   const createWord = async (word: string) => {
-    const res = await request(server())
+    const res = await http
       .post('/words')
       .send({
         word,
@@ -39,6 +38,7 @@ describe('practices (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
 
     // 刪單字會連帶刪掉練習和錯誤
     await moduleFixture
@@ -92,9 +92,7 @@ describe('practices (e2e)', () => {
         sentence: 'x',
       }).expect(404);
 
-      const list = await request(server())
-        .get(`/words/${wordId}/practices`)
-        .expect(200);
+      const list = await http.get(`/words/${wordId}/practices`).expect(200);
       expect(list.body).toEqual([]);
     });
 
@@ -125,9 +123,7 @@ describe('practices (e2e)', () => {
         })),
       );
 
-      const res = await request(server())
-        .get(`/words/${wordId}/practices`)
-        .expect(200);
+      const res = await http.get(`/words/${wordId}/practices`).expect(200);
 
       expect(res.body.map((p: { id: number }) => p.id)).toEqual([
         second.body.id,
@@ -145,14 +141,12 @@ describe('practices (e2e)', () => {
         201,
       );
 
-      const res = await request(server())
-        .get(`/words/${wordId}/practices`)
-        .expect(200);
+      const res = await http.get(`/words/${wordId}/practices`).expect(200);
       expect(res.body).toEqual([]);
     });
 
     it('word does not exist: 404', async () => {
-      await request(server()).get('/words/999999/practices').expect(404);
+      await http.get('/words/999999/practices').expect(404);
     });
 
     it('deleting the word deletes its practices and errors', async () => {
@@ -167,7 +161,7 @@ describe('practices (e2e)', () => {
         errorType: 'particle',
       });
 
-      await request(server()).delete(`/words/${wordId}`).expect(204);
+      await http.delete(`/words/${wordId}`).expect(204);
       await expect(errorRepository.count()).resolves.toBe(0);
     });
   });

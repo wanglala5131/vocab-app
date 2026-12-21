@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import {
   ConflictException,
   Injectable,
@@ -7,7 +8,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { CreateExampleDto } from '../meanings/dto/create-meaning.dto.js';
 import { Example, Meaning } from '../words/entities/word.entity.js';
 import { UpdateExampleDto } from './dto/update-example.dto.js';
@@ -19,6 +19,7 @@ export class ExamplesService {
     private exampleRepository: Repository<Example>,
     @InjectRepository(Meaning)
     private meaningRepository: Repository<Meaning>,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async getOwnExample(
@@ -28,7 +29,9 @@ export class ExamplesService {
     const example = await this.exampleRepository.findOne({
       where: {
         id,
-        meaning: { word: { userId: CURRENT_USER_ID } },
+        meaning: {
+          word: { userId: this.authenticationContext.requireUser().id },
+        },
       },
       relations: { meaning: options?.withMeaning ?? false },
     });
@@ -42,7 +45,7 @@ export class ExamplesService {
     const meaning = await this.meaningRepository.findOne({
       where: {
         id: meaningId,
-        word: { userId: CURRENT_USER_ID },
+        word: { userId: this.authenticationContext.requireUser().id },
       },
     });
     if (!meaning) {
@@ -70,7 +73,7 @@ export class ExamplesService {
     const meaning = await this.meaningRepository.findOne({
       where: {
         id: meaningId,
-        word: { userId: CURRENT_USER_ID },
+        word: { userId: this.authenticationContext.requireUser().id },
       },
       relations: { examples: true },
     });

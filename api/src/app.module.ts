@@ -61,8 +61,8 @@ import { WordsModule } from './words/words.module.js';
     LinksModule,
     PracticesModule,
     AuthenticationModule.forRoot({
-      // 第 3 步才改成每個 API 都要登入，現在只有 /auth/me 檢查
-      globalGuard: false,
+      // 每個 API 預設都要登入，不用登入的加 @Public()
+      globalGuard: true,
       session: {
         idleTtl: '14d',
         absoluteTtl: '30d',

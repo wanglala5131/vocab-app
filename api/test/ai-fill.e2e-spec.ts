@@ -3,7 +3,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
@@ -13,6 +12,7 @@ import { JaPitchAccent } from '../src/words/entities/ja-pitch-accent.entity.js';
 import { WordLanguage, WordType } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { fakeVector } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 // AiService 整個換掉了，新增單字時算向量也要有假的
 const fakeEmbedMany = ({ values }: { values: string[] }) =>
@@ -50,11 +50,11 @@ const aiResult = {
 
 describe('/words/ai-fill (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let aiFillRepository: Repository<AiFill>;
   const generateObject = vi.fn();
 
-  const aiFill = (data: object) =>
-    request(app.getHttpServer()).post('/words/ai-fill').send(data);
+  const aiFill = (data: object) => http.post('/words/ai-fill').send(data);
 
   beforeEach(async () => {
     generateObject.mockReset().mockResolvedValue({ object: aiResult });
@@ -68,6 +68,7 @@ describe('/words/ai-fill (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
 
     aiFillRepository = moduleFixture.get(getRepositoryToken(AiFill));
     await aiFillRepository.deleteAll();
@@ -100,7 +101,7 @@ describe('/words/ai-fill (e2e)', () => {
     const newResult = { ...aiResult, notes: '新的答案' };
     generateObject.mockResolvedValue({ object: newResult });
 
-    const refetched = await request(app.getHttpServer())
+    const refetched = await http
       .post('/words/ai-fill?refetch=true')
       .send(body)
       .expect(200);
@@ -157,10 +158,7 @@ describe('/words/ai-fill (e2e)', () => {
   });
 
   it('refetch that is not true or false returns 400', async () => {
-    await request(app.getHttpServer())
-      .post('/words/ai-fill?refetch=abc')
-      .send(body)
-      .expect(400);
+    await http.post('/words/ai-fill?refetch=abc').send(body).expect(400);
     expect(generateObject).not.toHaveBeenCalled();
   });
 

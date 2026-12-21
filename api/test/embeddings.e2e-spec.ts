@@ -3,7 +3,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource, Repository } from 'typeorm';
 
@@ -14,14 +13,15 @@ import {
   fakeVector,
   withFakeEmbeddings,
 } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 type WordBody = { id: number; meanings: { id: number }[] };
 
 describe('meaning embeddings (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let dataSource: DataSource;
   let model: FakeEmbeddingModel;
-  const server = () => app.getHttpServer();
 
   /** 每個意思的向量，照 id 排；沒有向量是 null */
   const embeddings = async () => {
@@ -38,7 +38,7 @@ describe('meaning embeddings (e2e)', () => {
   const sentTexts = () => model.calls.flatMap((call) => call.values);
 
   const createRun = async () => {
-    const res = await request(server())
+    const res = await http
       .post('/words')
       .send({
         word: 'run',
@@ -59,6 +59,7 @@ describe('meaning embeddings (e2e)', () => {
     ).compile();
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
     dataSource = moduleFixture.get(DataSource);
     return moduleFixture;
   };
@@ -99,7 +100,7 @@ describe('meaning embeddings (e2e)', () => {
     });
 
     it('POST /words without meanings: does not call the model', async () => {
-      await request(server())
+      await http
         .post('/words')
         .send({ word: 'run', language: WordLanguage.En })
         .expect(201);
@@ -108,7 +109,7 @@ describe('meaning embeddings (e2e)', () => {
 
     it('the vector is not returned with the word', async () => {
       const word = await createRun();
-      const res = await request(server()).get(`/words/${word.id}`).expect(200);
+      const res = await http.get(`/words/${word.id}`).expect(200);
       expect(res.body.meanings[0]).not.toHaveProperty('embedding');
     });
 
@@ -116,7 +117,7 @@ describe('meaning embeddings (e2e)', () => {
       const word = await createRun();
       model.calls.length = 0;
 
-      await request(server())
+      await http
         .post(`/words/${word.id}/meanings`)
         .send({ definition: 'a continuous period' })
         .expect(201);
@@ -143,7 +144,7 @@ describe('meaning embeddings (e2e)', () => {
       const [first, second] = await embeddings();
       model.calls.length = 0;
 
-      await request(server())
+      await http
         .patch(`/meanings/${word.meanings[1].id}`)
         .send({ definition: 'to manage a company' })
         .expect(200);
@@ -161,7 +162,7 @@ describe('meaning embeddings (e2e)', () => {
       const word = await createRun();
       model.calls.length = 0;
 
-      await request(server())
+      await http
         .patch(`/meanings/${word.meanings[0].id}`)
         .send({ translation: null })
         .expect(200);
@@ -174,7 +175,7 @@ describe('meaning embeddings (e2e)', () => {
       const before = await embeddings();
       model.calls.length = 0;
 
-      await request(server())
+      await http
         .patch(`/meanings/${word.meanings[0].id}`)
         .send({ collocations: 'run a race', antonyms: 'walk' })
         .expect(200);
@@ -189,10 +190,7 @@ describe('meaning embeddings (e2e)', () => {
       const word = await createRun();
       model.calls.length = 0;
 
-      await request(server())
-        .patch(`/words/${word.id}`)
-        .send({ word: 'runs' })
-        .expect(200);
+      await http.patch(`/words/${word.id}`).send({ word: 'runs' }).expect(200);
 
       expect(sentTexts()).toEqual([
         'runs\nto move fast on foot\n跑',
@@ -204,7 +202,7 @@ describe('meaning embeddings (e2e)', () => {
       const word = await createRun();
       model.calls.length = 0;
 
-      await request(server())
+      await http
         .patch(`/words/${word.id}`)
         .send({ notes: 'common verb' })
         .expect(200);
@@ -214,17 +212,14 @@ describe('meaning embeddings (e2e)', () => {
 
     it('renamed to a word that already exists (409): the vectors are kept', async () => {
       const word = await createRun();
-      await request(server())
+      await http
         .post('/words')
         .send({ word: 'walk', language: WordLanguage.En })
         .expect(201);
       const before = await embeddings();
       model.calls.length = 0;
 
-      await request(server())
-        .patch(`/words/${word.id}`)
-        .send({ word: 'walk' })
-        .expect(409);
+      await http.patch(`/words/${word.id}`).send({ word: 'walk' }).expect(409);
 
       expect(model.calls).toHaveLength(0);
       expect(await embeddings()).toEqual(before);
@@ -243,9 +238,7 @@ describe('meaning embeddings (e2e)', () => {
       );
       model.calls.length = 0;
 
-      const res = await request(server())
-        .post('/meanings/embeddings/backfill')
-        .expect(200);
+      const res = await http.post('/meanings/embeddings/backfill').expect(200);
 
       expect(res.body).toEqual({ embedded: 1, remaining: 0 });
       expect(sentTexts()).toEqual(['run\nto manage a business']);
@@ -256,9 +249,7 @@ describe('meaning embeddings (e2e)', () => {
       await createRun();
       model.calls.length = 0;
 
-      const res = await request(server())
-        .post('/meanings/embeddings/backfill')
-        .expect(200);
+      const res = await http.post('/meanings/embeddings/backfill').expect(200);
 
       expect(res.body).toEqual({ embedded: 0, remaining: 0 });
       expect(model.calls).toHaveLength(0);
@@ -268,7 +259,7 @@ describe('meaning embeddings (e2e)', () => {
       await createRun();
       model.calls.length = 0;
 
-      const res = await request(server())
+      const res = await http
         .post('/meanings/embeddings/backfill?all=true')
         .expect(200);
 
@@ -281,17 +272,13 @@ describe('meaning embeddings (e2e)', () => {
       await clearAll();
       await restartWithFailingModel();
 
-      const res = await request(server())
-        .post('/meanings/embeddings/backfill')
-        .expect(200);
+      const res = await http.post('/meanings/embeddings/backfill').expect(200);
 
       expect(res.body).toEqual({ embedded: 0, remaining: 2 });
     });
 
     it('all=yes: returns 400', async () => {
-      await request(server())
-        .post('/meanings/embeddings/backfill?all=yes')
-        .expect(400);
+      await http.post('/meanings/embeddings/backfill?all=yes').expect(400);
     });
   });
 });

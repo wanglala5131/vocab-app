@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import {
   ConflictException,
   Injectable,
@@ -7,7 +8,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { Meaning, Word, WordLanguage } from '../words/entities/word.entity.js';
 import { CreatePracticeDto } from './dto/create-practice.dto.js';
 import { ReviewPracticeDto } from './dto/review-practice.dto.js';
@@ -50,6 +50,7 @@ export class PracticesService {
     @InjectRepository(PracticeError)
     private errorRepository: Repository<PracticeError>,
     private dataSource: DataSource,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async createPractice({ wordId, meaningId, sentence }: CreatePracticeDto) {
@@ -91,7 +92,10 @@ export class PracticesService {
   /** 自己填批改。新的批改取代舊的 */
   async reviewManually(id: number, body: ReviewPracticeDto) {
     const practice = await this.practiceRepository.findOne({
-      where: { id, word: { userId: CURRENT_USER_ID } },
+      where: {
+        id,
+        word: { userId: this.authenticationContext.requireUser().id },
+      },
       relations: { word: true },
     });
     if (!practice) {
@@ -196,7 +200,9 @@ export class PracticesService {
         .innerJoin('errors.practice', 'practices')
         .innerJoin('practices.word', 'words')
         .where('words.language = :language', { language })
-        .andWhere('words.userId = :userId', { userId: CURRENT_USER_ID })
+        .andWhere('words.userId = :userId', {
+          userId: this.authenticationContext.requireUser().id,
+        })
         .andWhere("practices.createdAt >= now() - :days * interval '1 day'", {
           days,
         })
@@ -222,7 +228,10 @@ export class PracticesService {
 
   async getPractice(id: number): Promise<Practice> {
     const practice = await this.practiceRepository.findOne({
-      where: { id, word: { userId: CURRENT_USER_ID } },
+      where: {
+        id,
+        word: { userId: this.authenticationContext.requireUser().id },
+      },
       relations: { meaning: true, errors: true },
       order: { errors: { id: 'ASC' } },
     });
@@ -234,7 +243,7 @@ export class PracticesService {
 
   private async getOwnWord(id: number): Promise<Word> {
     const word = await this.wordRepository.findOne({
-      where: { id, userId: CURRENT_USER_ID },
+      where: { id, userId: this.authenticationContext.requireUser().id },
     });
     if (!word) {
       throw new NotFoundException('Word not found');

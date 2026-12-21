@@ -10,10 +10,10 @@ import { App } from 'supertest/types.js';
 import { DataSource, Not, Repository } from 'typeorm';
 
 import { PgSessionStore } from '../src/auth/pg-session.store.js';
-import { CURRENT_USER_ID } from '../src/common/constants.js';
 import { User } from '../src/users/user.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { TEST_USER_ID } from './sign-in.js';
 
 const T0 = new Date('2026-12-01T00:00:00.000Z');
 const at = (ms: number) => new Date(T0.getTime() + ms);
@@ -63,7 +63,7 @@ describe('auth (e2e)', () => {
     passwordHasher = moduleFixture.get(PasswordHasher);
     await dataSource.query('DELETE FROM sessions');
     // user 5 是現有的測試使用者（單字都屬於它），其他的每次清掉
-    await userRepository.delete({ id: Not(CURRENT_USER_ID) });
+    await userRepository.delete({ id: Not(TEST_USER_ID) });
   });
 
   afterEach(async () => {
@@ -90,18 +90,18 @@ describe('auth (e2e)', () => {
     });
 
     it('createSession + getSession: returns every field, with the user joined in extra', async () => {
-      const record = sessionRecord(CURRENT_USER_ID);
+      const record = sessionRecord(TEST_USER_ID);
       await store.createSession(record);
 
       const found = await store.getSession(record.id);
       expect(found).toMatchObject({
         id: record.id,
-        userId: String(CURRENT_USER_ID),
+        userId: String(TEST_USER_ID),
         createdAt: record.createdAt,
         lastActiveAt: record.lastActiveAt,
         expiresAt: record.expiresAt,
       });
-      expect(found?.extra?.user).toMatchObject({ id: CURRENT_USER_ID });
+      expect(found?.extra?.user).toMatchObject({ id: TEST_USER_ID });
       // entity 的屬性一定存在，要檢查的是值沒有被查出來
       expect(found?.extra?.user.passwordHash).toBeUndefined();
     });
@@ -111,7 +111,7 @@ describe('auth (e2e)', () => {
     });
 
     it('touchSession moves lastActiveAt forward only', async () => {
-      const record = sessionRecord(CURRENT_USER_ID);
+      const record = sessionRecord(TEST_USER_ID);
       await store.createSession(record);
 
       await store.touchSession(record.id, at(5_000));
@@ -126,7 +126,7 @@ describe('auth (e2e)', () => {
     });
 
     it('touchSession never brings a deleted session back, and ignores unknown ids', async () => {
-      const record = sessionRecord(CURRENT_USER_ID);
+      const record = sessionRecord(TEST_USER_ID);
       await store.createSession(record);
       await store.deleteSession(record.id);
 
@@ -138,7 +138,7 @@ describe('auth (e2e)', () => {
     });
 
     it('deleteSession returns true when it deleted, false when already gone', async () => {
-      const record = sessionRecord(CURRENT_USER_ID);
+      const record = sessionRecord(TEST_USER_ID);
       await store.createSession(record);
 
       expect(await store.deleteSession(record.id)).toBe(true);
@@ -148,7 +148,7 @@ describe('auth (e2e)', () => {
     });
 
     it('of concurrent deletes of one session, exactly one returns true', async () => {
-      const record = sessionRecord(CURRENT_USER_ID);
+      const record = sessionRecord(TEST_USER_ID);
       await store.createSession(record);
 
       const results = await Promise.all(
@@ -158,44 +158,41 @@ describe('auth (e2e)', () => {
     });
 
     it("listUserSessions returns only that user's sessions", async () => {
-      const mine = [
-        sessionRecord(CURRENT_USER_ID),
-        sessionRecord(CURRENT_USER_ID),
-      ];
+      const mine = [sessionRecord(TEST_USER_ID), sessionRecord(TEST_USER_ID)];
       for (const record of [...mine, sessionRecord(otherUserId)]) {
         await store.createSession(record);
       }
 
-      const listed = await store.listUserSessions(String(CURRENT_USER_ID));
+      const listed = await store.listUserSessions(String(TEST_USER_ID));
       expect(listed.map((s) => s.id).sort()).toEqual(
         mine.map((s) => s.id).sort(),
       );
-      expect(listed[0].userId).toBe(String(CURRENT_USER_ID));
+      expect(listed[0].userId).toBe(String(TEST_USER_ID));
       expect(await store.listUserSessions('999999')).toEqual([]);
     });
 
     it("deleteUserSessions deletes that user's sessions and leaves others alone", async () => {
-      const mine = sessionRecord(CURRENT_USER_ID);
+      const mine = sessionRecord(TEST_USER_ID);
       const other = sessionRecord(otherUserId);
       await store.createSession(mine);
       await store.createSession(other);
 
-      await store.deleteUserSessions(String(CURRENT_USER_ID));
-      expect(await store.listUserSessions(String(CURRENT_USER_ID))).toEqual([]);
+      await store.deleteUserSessions(String(TEST_USER_ID));
+      expect(await store.listUserSessions(String(TEST_USER_ID))).toEqual([]);
       expect(await store.getSession(other.id)).toBeDefined();
     });
 
     it('createSession clears sessions past their absolute expiry, keeps idle ones', async () => {
-      const idle = sessionRecord(CURRENT_USER_ID, {
+      const idle = sessionRecord(TEST_USER_ID, {
         expiresAt: at(3_600_000),
       });
-      const expired = sessionRecord(CURRENT_USER_ID, { expiresAt: at(1_000) });
+      const expired = sessionRecord(TEST_USER_ID, { expiresAt: at(1_000) });
       await store.createSession(idle);
       await store.createSession(expired);
 
       // 新的 session 建立的時間在 expired 過期之後
       await store.createSession(
-        sessionRecord(CURRENT_USER_ID, {
+        sessionRecord(TEST_USER_ID, {
           createdAt: at(2_000),
           lastActiveAt: at(2_000),
         }),

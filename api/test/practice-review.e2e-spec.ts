@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
@@ -10,6 +9,7 @@ import { Practice } from '../src/practices/entities/practice.entity.js';
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 const error = (errorType: string, explanation?: string) => ({
   original: 'a',
@@ -20,29 +20,26 @@ const error = (errorType: string, explanation?: string) => ({
 
 describe('practice review and error stats (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let practiceRepository: Repository<Practice>;
-  const server = () => app.getHttpServer();
 
   const createPractice = async (language: WordLanguage) => {
-    const word = await request(server())
+    const word = await http
       .post('/words')
       .send({ word: `w${Math.random()}`, language })
       .expect(201);
-    const practice = await request(server())
+    const practice = await http
       .post('/practices')
       .send({ wordId: word.body.id, sentence: 'a sentence' })
       .expect(201);
     return practice.body.id as number;
   };
   const review = (id: number, errorTypes: string[]) =>
-    request(server())
-      .put(`/practices/${id}/review`)
-      .send({
-        correctedSentence: 'corrected',
-        errors: errorTypes.map((type) => error(type, '- why')),
-      });
-  const stats = (query: string) =>
-    request(server()).get(`/practices/error-stats?${query}`);
+    http.put(`/practices/${id}/review`).send({
+      correctedSentence: 'corrected',
+      errors: errorTypes.map((type) => error(type, '- why')),
+    });
+  const stats = (query: string) => http.get(`/practices/error-stats?${query}`);
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await withFakeEmbeddings(
@@ -51,6 +48,7 @@ describe('practice review and error stats (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
     practiceRepository = moduleFixture.get(getRepositoryToken(Practice));
     await moduleFixture
       .get<Repository<Word>>(getRepositoryToken(Word))
@@ -65,7 +63,7 @@ describe('practice review and error stats (e2e)', () => {
     it('saves a manual review; explanation and natural sentence are optional', async () => {
       const id = await createPractice(WordLanguage.En);
 
-      const res = await request(server())
+      const res = await http
         .put(`/practices/${id}/review`)
         .send({
           correctedSentence: 'I went to school.',
@@ -103,7 +101,7 @@ describe('practice review and error stats (e2e)', () => {
 
     it('natural sentence with its explanation', async () => {
       const id = await createPractice(WordLanguage.En);
-      const res = await request(server())
+      const res = await http
         .put(`/practices/${id}/review`)
         .send({
           correctedSentence: 'x',
@@ -157,10 +155,7 @@ describe('practice review and error stats (e2e)', () => {
       ],
     ])('%s: 400', async (_, body) => {
       const id = await createPractice(WordLanguage.En);
-      await request(server())
-        .put(`/practices/${id}/review`)
-        .send(body)
-        .expect(400);
+      await http.put(`/practices/${id}/review`).send(body).expect(400);
     });
 
     it('practice does not exist: 404', async () => {
@@ -170,11 +165,11 @@ describe('practice review and error stats (e2e)', () => {
 
   describe('PATCH /practices/:id', () => {
     const update = (id: number, body: object) =>
-      request(server()).patch(`/practices/${id}`).send(body);
+      http.patch(`/practices/${id}`).send(body);
 
     it('new sentence: clears the review and goes back to pending', async () => {
       const id = await createPractice(WordLanguage.En);
-      await request(server())
+      await http
         .put(`/practices/${id}/review`)
         .send({
           correctedSentence: 'x',
@@ -233,14 +228,14 @@ describe('practice review and error stats (e2e)', () => {
       const id = await createPractice(WordLanguage.En);
       await review(id, ['tense']).expect(200);
 
-      await request(server()).delete(`/practices/${id}`).expect(204);
+      await http.delete(`/practices/${id}`).expect(204);
 
       expect(await practiceRepository.findOneBy({ id })).toBeNull();
       expect((await stats('language=en').expect(200)).body).toEqual([]);
     });
 
     it('practice does not exist: 404', async () => {
-      await request(server()).delete('/practices/999999').expect(404);
+      await http.delete('/practices/999999').expect(404);
     });
   });
 

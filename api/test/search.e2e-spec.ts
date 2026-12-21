@@ -3,13 +3,13 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource, Repository } from 'typeorm';
 
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 /**
  * 依關鍵字決定方向的假向量：有 rain／雨 的指向第 0 維，有 eat／食 的指向第 1 維，
@@ -31,9 +31,9 @@ type SearchItem = {
 
 describe('GET /words/search (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let dataSource: DataSource;
   let model: FakeEmbeddingModel;
-  const server = () => app.getHttpServer();
 
   const startApp = async (embeddingModel: FakeEmbeddingModel) => {
     const moduleFixture: TestingModule = await withFakeEmbeddings(
@@ -42,6 +42,7 @@ describe('GET /words/search (e2e)', () => {
     ).compile();
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
     dataSource = moduleFixture.get(DataSource);
     return moduleFixture;
   };
@@ -51,7 +52,7 @@ describe('GET /words/search (e2e)', () => {
     definitions: string[],
     language = WordLanguage.En,
   ) =>
-    request(server())
+    http
       .post('/words')
       .send({
         word,
@@ -61,9 +62,7 @@ describe('GET /words/search (e2e)', () => {
       .expect(201);
 
   const searchByMeaning = (q: string, language = WordLanguage.En) =>
-    request(server())
-      .get('/words/search')
-      .query({ q, language, mode: 'meaning' });
+    http.get('/words/search').query({ q, language, mode: 'meaning' });
 
   beforeEach(async () => {
     model = new FakeEmbeddingModel(({ values }) => ({
@@ -145,9 +144,7 @@ describe('GET /words/search (e2e)', () => {
 
   describe('mode=text', () => {
     const searchByText = (query: Record<string, string | number>) =>
-      request(server())
-        .get('/words/search')
-        .query({ language: WordLanguage.En, ...query });
+      http.get('/words/search').query({ language: WordLanguage.En, ...query });
     const names = (res: { body: { items: SearchItem[] } }) =>
       res.body.items.map((item) => item.word.word);
 
@@ -168,7 +165,7 @@ describe('GET /words/search (e2e)', () => {
     });
 
     it('matches the reading', async () => {
-      await request(server())
+      await http
         .post('/words')
         .send({ word: '雨', language: WordLanguage.Ja, reading: 'あめ' })
         .expect(201);
@@ -177,7 +174,7 @@ describe('GET /words/search (e2e)', () => {
     });
 
     it('matches a definition, translation or synonym and tells which meaning', async () => {
-      await request(server())
+      await http
         .post('/words')
         .send({
           word: 'wither',
@@ -261,7 +258,7 @@ describe('GET /words/search (e2e)', () => {
       ['no language', { q: 'rain' }],
       ['unknown mode', { q: 'rain', language: 'en', mode: 'sound' }],
     ])('%s: returns 400', async (_name, query) => {
-      await request(server()).get('/words/search').query(query).expect(400);
+      await http.get('/words/search').query(query).expect(400);
     });
   });
 });

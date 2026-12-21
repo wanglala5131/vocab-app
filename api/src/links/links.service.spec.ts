@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
@@ -20,6 +21,11 @@ describe('LinksService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        // 假裝 user 5 登入
+        {
+          provide: AuthenticationContext,
+          useValue: { requireUser: () => ({ id: 5 }) },
+        },
         LinksService,
         { provide: getRepositoryToken(Link), useValue: linkRepository },
         { provide: getRepositoryToken(Word), useValue: wordRepository },

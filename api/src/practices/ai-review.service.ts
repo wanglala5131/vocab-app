@@ -1,11 +1,11 @@
 import { AiService } from '@nestjs/ai';
+import { AuthenticationContext } from '@nestjs/authentication';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 
 import { throwAiError } from '../common/ai-errors.js';
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { WordLanguage } from '../words/entities/word.entity.js';
 import { aiReviewSchema, type AiReviewResult } from './ai-review.schema.js';
 import { Practice, ReviewedBy } from './entities/practice.entity.js';
@@ -41,11 +41,15 @@ export class AiReviewService {
     private readonly practicesService: PracticesService,
     @InjectRepository(Practice)
     private practiceRepository: Repository<Practice>,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async review(id: number) {
     const practice = await this.practiceRepository.findOne({
-      where: { id, word: { userId: CURRENT_USER_ID } },
+      where: {
+        id,
+        word: { userId: this.authenticationContext.requireUser().id },
+      },
       relations: { word: true, meaning: true },
     });
     if (!practice) {

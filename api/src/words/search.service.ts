@@ -1,9 +1,9 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, In, IsNull, Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { SearchWordsDto } from './dto/search-words.dto.js';
 import { Meaning, Word, WordLanguage } from './entities/word.entity.js';
@@ -103,6 +103,7 @@ export class SearchService {
     @InjectRepository(Meaning)
     private meaningRepository: Repository<Meaning>,
     private dataSource: DataSource,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   search(query: SearchWordsDto): Promise<SearchResult> {
@@ -118,7 +119,7 @@ export class SearchService {
     const vector = await this.embeddingsService.embedQuery(q);
     const rows: { word_id: number; meaning_id: number; distance: number }[] =
       await this.dataSource.query(SEARCH_BY_MEANING_SQL, [
-        CURRENT_USER_ID,
+        this.authenticationContext.requireUser().id,
         language,
         JSON.stringify(vector),
         MEANING_SEARCH_LIMIT,
@@ -146,7 +147,7 @@ export class SearchService {
     const missingEmbeddings = await this.meaningRepository.count({
       where: {
         embedding: IsNull(),
-        word: { userId: CURRENT_USER_ID, language },
+        word: { userId: this.authenticationContext.requireUser().id, language },
       },
     });
     return { items, total: items.length, missingEmbeddings };
@@ -157,7 +158,11 @@ export class SearchService {
     // % 和 _ 在 ILIKE 裡有特別意思，使用者輸入的要跳脫，才會照字面比對
     const pattern = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
     // 條件用 $1–$3，排序多用 $4。PostgreSQL 要求傳的值剛好是 SQL 用到的數量
-    const whereParams = [CURRENT_USER_ID, language, pattern];
+    const whereParams = [
+      this.authenticationContext.requireUser().id,
+      language,
+      pattern,
+    ];
 
     const [rows, countRows]: [{ id: number }[], { total: string }[]] =
       await Promise.all([

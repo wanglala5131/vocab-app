@@ -4,13 +4,13 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
 import { APICallError } from 'ai';
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { EntityManager, Repository } from 'typeorm';
 
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { fakeVector } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 // AiService 整個換掉了，新增單字時算向量也要有假的
 const fakeEmbedMany = ({ values }: { values: string[] }) =>
@@ -59,15 +59,16 @@ const secondReview = {
 
 describe('POST /practices/:id/ai-review (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let practiceId: number;
   const generateObject = vi.fn();
 
-  const server = () => app.getHttpServer();
-  const review = () =>
-    request(server()).post(`/practices/${practiceId}/ai-review`);
+  const review = () => http.post(`/practices/${practiceId}/ai-review`);
   const getPractices = async () =>
-    (await request(server()).get(`/words/${wordId}/practices`).expect(200))
-      .body as Record<string, unknown>[];
+    (await http.get(`/words/${wordId}/practices`).expect(200)).body as Record<
+      string,
+      unknown
+    >[];
   let wordId: number;
 
   beforeEach(async () => {
@@ -82,16 +83,17 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
     await moduleFixture
       .get<Repository<Word>>(getRepositoryToken(Word))
       .deleteAll();
 
-    const word = await request(server())
+    const word = await http
       .post('/words')
       .send({ word: '雨', language: WordLanguage.Ja })
       .expect(201);
     wordId = word.body.id;
-    const practice = await request(server())
+    const practice = await http
       .post('/practices')
       .send({ wordId, sentence: '雨を降るます。' })
       .expect(201);
@@ -127,7 +129,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
   });
 
   it('sends the sentence and the chosen meaning to AI', async () => {
-    const word = await request(server())
+    const word = await http
       .post('/words')
       .send({
         word: 'run',
@@ -135,7 +137,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
         meanings: [{ definition: 'to manage a business' }],
       })
       .expect(201);
-    const practice = await request(server())
+    const practice = await http
       .post('/practices')
       .send({
         wordId: word.body.id,
@@ -144,9 +146,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
       })
       .expect(201);
 
-    await request(server())
-      .post(`/practices/${practice.body.id}/ai-review`)
-      .expect(200);
+    await http.post(`/practices/${practice.body.id}/ai-review`).expect(200);
 
     const { prompt, instructions } = generateObject.mock.calls[0][0];
     expect(prompt).toBe('I run every morning.');
@@ -218,7 +218,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
   it('sentence edited while waiting for AI: 409, the old review is not saved', async () => {
     // 等 AI 回答的時候，有人把句子改掉了
     generateObject.mockImplementation(async () => {
-      await request(server())
+      await http
         .patch(`/practices/${practiceId}`)
         .send({ sentence: '雨が降っています。' })
         .expect(200);
@@ -237,7 +237,7 @@ describe('POST /practices/:id/ai-review (e2e)', () => {
   });
 
   it('practice does not exist: 404 without asking AI', async () => {
-    await request(server()).post('/practices/999999/ai-review').expect(404);
+    await http.post('/practices/999999/ai-review').expect(404);
     expect(generateObject).not.toHaveBeenCalled();
   });
 });

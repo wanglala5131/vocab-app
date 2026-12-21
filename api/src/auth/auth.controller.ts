@@ -1,7 +1,7 @@
 import {
-  AuthenticationGuard,
   CurrentUser,
   PasswordHasher,
+  Public,
   SignInService,
 } from '@nestjs/authentication';
 import {
@@ -12,7 +12,6 @@ import {
   HttpCode,
   Post,
   UnauthorizedException,
-  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -39,6 +38,7 @@ export class AuthController {
   ) {}
 
   /** 註冊並直接登入。ALLOW_SIGN_UP 不是 'true' 時回 403 */
+  @Public()
   @Post('register')
   @ApiForbiddenResponse({ description: '目前不開放註冊' })
   @ApiConflictResponse({ description: '這個 email 已經註冊過' })
@@ -54,6 +54,7 @@ export class AuthController {
   }
 
   /** 登入，成功時設定 session cookie */
+  @Public()
   @Post('sign-in')
   @HttpCode(200)
   @ApiOkResponse({ description: '登入成功，回傳使用者' })
@@ -84,8 +85,6 @@ export class AuthController {
   }
 
   /** 目前登入的使用者 */
-  // 第 3 步改成全部的 API 都要登入之前，先只在這裡檢查
-  @UseGuards(AuthenticationGuard)
   @Get('me')
   @ApiOkResponse({ description: '目前登入的使用者' })
   @ApiUnauthorizedResponse({ description: '沒有登入' })

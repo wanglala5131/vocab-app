@@ -2,22 +2,23 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
 import { Word, WordLanguage } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 const createLinkDto = { title: 'jisho', url: 'https://jisho.org/search/雨' };
 
 describe('linksController (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let wordRepository: Repository<Word>;
 
   const createWord = async () => {
-    const res = await request(app.getHttpServer())
+    const res = await http
       .post('/words')
       .send({ word: '雨', language: WordLanguage.Ja })
       .expect(201);
@@ -31,6 +32,7 @@ describe('linksController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
 
     wordRepository = moduleFixture.get(getRepositoryToken(Word));
     await wordRepository.deleteAll();
@@ -41,7 +43,7 @@ describe('linksController (e2e)', () => {
   it('/words/:wordId/links (POST) success: returns the link without its word, and the word shows it', async () => {
     const word = await createWord();
 
-    const res = await request(app.getHttpServer())
+    const res = await http
       .post(`/words/${word.id}/links`)
       .send(createLinkDto)
       .expect(201);
@@ -49,23 +51,18 @@ describe('linksController (e2e)', () => {
     expect(res.body).toHaveProperty('id');
     expect(res.body).not.toHaveProperty('word');
 
-    const resGet = await request(app.getHttpServer())
-      .get(`/words/${word.id}`)
-      .expect(200);
+    const resGet = await http.get(`/words/${word.id}`).expect(200);
     expect(resGet.body.links).toEqual([res.body]);
   });
 
   it('/words/:wordId/links (POST) failure: word does not exist returns 404', async () => {
-    await request(app.getHttpServer())
-      .post('/words/999999/links')
-      .send(createLinkDto)
-      .expect(404);
+    await http.post('/words/999999/links').send(createLinkDto).expect(404);
   });
 
   it('/words/:wordId/links (POST) failure: missing url returns 400', async () => {
     const word = await createWord();
 
-    await request(app.getHttpServer())
+    await http
       .post(`/words/${word.id}/links`)
       .send({ title: 'jisho' })
       .expect(400);
@@ -75,23 +72,19 @@ describe('linksController (e2e)', () => {
 
   it('/links/:id (DELETE) success: the link is gone from the word', async () => {
     const word = await createWord();
-    const resPost = await request(app.getHttpServer())
+    const resPost = await http
       .post(`/words/${word.id}/links`)
       .send(createLinkDto)
       .expect(201);
 
-    await request(app.getHttpServer())
-      .delete(`/links/${resPost.body.id}`)
-      .expect(204);
+    await http.delete(`/links/${resPost.body.id}`).expect(204);
 
-    const res = await request(app.getHttpServer())
-      .get(`/words/${word.id}`)
-      .expect(200);
+    const res = await http.get(`/words/${word.id}`).expect(200);
     expect(res.body.links).toEqual([]);
   });
 
   it('/links/:id (DELETE) failure: link does not exist returns 404', async () => {
-    await request(app.getHttpServer()).delete('/links/999999').expect(404);
+    await http.delete('/links/999999').expect(404);
   });
 
   afterEach(async () => {

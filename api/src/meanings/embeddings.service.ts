@@ -1,11 +1,11 @@
 import { AiService } from '@nestjs/ai';
+import { AuthenticationContext } from '@nestjs/authentication';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { EntityManager, In, IsNull, Repository } from 'typeorm';
 
 import { throwAiError } from '../common/ai-errors.js';
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { Meaning } from '../words/entities/word.entity.js';
 
 /** 補算一次最多幾個，太多的話一次請求會拖很久 */
@@ -40,6 +40,7 @@ export class EmbeddingsService {
     private readonly ai: AiService,
     @InjectRepository(Meaning)
     private meaningRepository: Repository<Meaning>,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   /**
@@ -101,7 +102,9 @@ export class EmbeddingsService {
   async backfillEmbeddings(
     all = false,
   ): Promise<{ embedded: number; remaining: number }> {
-    const ownMeaning = { word: { userId: CURRENT_USER_ID } };
+    const ownMeaning = {
+      word: { userId: this.authenticationContext.requireUser().id },
+    };
 
     if (all) {
       // update 不能用關聯（word.userId）當條件，先查出這個使用者所有意思的 id

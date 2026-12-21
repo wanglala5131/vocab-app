@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
@@ -30,6 +31,11 @@ describe('MeaningsService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        // 假裝 user 5 登入
+        {
+          provide: AuthenticationContext,
+          useValue: { requireUser: () => ({ id: 5 }) },
+        },
         MeaningsService,
         { provide: getRepositoryToken(Word), useValue: wordRepository },
         { provide: getRepositoryToken(Meaning), useValue: meaningRepository },

@@ -1,9 +1,9 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { CreateLinkDto } from '../words/dto/create-word.dto.js';
 import { Link, Word } from '../words/entities/word.entity.js';
 
@@ -14,11 +14,12 @@ export class LinksService {
     private linkRepository: Repository<Link>,
     @InjectRepository(Word)
     private wordRepository: Repository<Word>,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async getOwnWord(id: number): Promise<Word> {
     const word = await this.wordRepository.findOne({
-      where: { id, userId: CURRENT_USER_ID },
+      where: { id, userId: this.authenticationContext.requireUser().id },
     });
     if (!word) {
       throw new NotFoundException('Word not found');
@@ -28,7 +29,10 @@ export class LinksService {
 
   async getOwnLink(id: number): Promise<Link> {
     const link = await this.linkRepository.findOne({
-      where: { id, word: { userId: CURRENT_USER_ID } },
+      where: {
+        id,
+        word: { userId: this.authenticationContext.requireUser().id },
+      },
     });
     if (!link) {
       throw new NotFoundException('Link not found');

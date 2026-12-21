@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 
-import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { Repository } from 'typeorm';
 
@@ -14,6 +13,7 @@ import {
 } from '../src/words/entities/word.entity.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
+import { signInAs, TEST_USER_ID, type SignedInAgent } from './sign-in.js';
 
 const createWordDto = { word: '雨', language: WordLanguage.Ja };
 const createWordEnDto = { word: 'rain', language: WordLanguage.En };
@@ -38,6 +38,7 @@ const createFullWordDto = {
 
 describe('wordsController (e2e)', () => {
   let app: INestApplication<App>;
+  let http: SignedInAgent;
   let wordRepository: Repository<Word>;
 
   beforeEach(async () => {
@@ -47,30 +48,25 @@ describe('wordsController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     await app.init();
+    http = await signInAs(app, TEST_USER_ID);
 
     wordRepository = moduleFixture.get(getRepositoryToken(Word));
     await wordRepository.deleteAll();
   });
 
   it('/words (GET) success and return 200', async () => {
-    const res = await request(app.getHttpServer()).get('/words').expect(200);
+    const res = await http.get('/words').expect(200);
     expect(res.body).toEqual({ items: [], total: 0 });
   });
 
   describe('/words?language= (GET) filter by language', () => {
     beforeEach(async () => {
-      await request(app.getHttpServer())
-        .post('/words')
-        .send(createWordDto)
-        .expect(201);
-      await request(app.getHttpServer())
-        .post('/words')
-        .send(createWordEnDto)
-        .expect(201);
+      await http.post('/words').send(createWordDto).expect(201);
+      await http.post('/words').send(createWordEnDto).expect(201);
     });
 
     it('language=ja: returns only Japanese words', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words?language=${WordLanguage.Ja}`)
         .expect(200);
       const languages = res.body.items.map((item: Word) => item.language);
@@ -78,7 +74,7 @@ describe('wordsController (e2e)', () => {
     });
 
     it('language=en: returns only English words', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words?language=${WordLanguage.En}`)
         .expect(200);
 
@@ -87,30 +83,29 @@ describe('wordsController (e2e)', () => {
     });
 
     it('no language: returns words of every language', async () => {
-      const res = await request(app.getHttpServer()).get('/words').expect(200);
+      const res = await http.get('/words').expect(200);
       const languages = res.body.items.map((item: Word) => item.language);
       expect(languages).toContain(WordLanguage.Ja);
       expect(languages).toContain(WordLanguage.En);
     });
 
     it('language=fr: returns 400', async () => {
-      await request(app.getHttpServer()).get('/words?language=fr').expect(400);
+      await http.get('/words?language=fr').expect(400);
     });
 
     it('unknown query field: returns 400', async () => {
-      await request(app.getHttpServer()).get('/words?lang=fr').expect(400);
+      await http.get('/words?lang=fr').expect(400);
     });
   });
 
   describe('/words (GET) pagination', () => {
     const words = ['一', '二', '三', '四', '五'];
-    const list = (query: string) =>
-      request(app.getHttpServer()).get(`/words?language=ja&${query}`);
+    const list = (query: string) => http.get(`/words?language=ja&${query}`);
 
     beforeEach(async () => {
       // 一個一個存，created_at 才有先後
       for (const word of words) {
-        await request(app.getHttpServer())
+        await http
           .post('/words')
           .send({ word, language: WordLanguage.Ja })
           .expect(201);
@@ -180,26 +175,23 @@ describe('wordsController (e2e)', () => {
 
     beforeEach(async () => {
       for (const word of jaWords) {
-        await request(app.getHttpServer())
+        await http
           .post('/words')
           .send({ word, language: WordLanguage.Ja })
           .expect(201);
       }
-      await request(app.getHttpServer())
-        .post('/words')
-        .send(createWordEnDto)
-        .expect(201);
+      await http.post('/words').send(createWordEnDto).expect(201);
     });
 
     it('no count: returns 5 words', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words/random?language=${WordLanguage.Ja}`)
         .expect(200);
       expect(res.body).toHaveLength(5);
     });
 
     it('count=3: returns 3 different words, all in that language', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words/random?language=${WordLanguage.Ja}&count=3`)
         .expect(200);
       const words = res.body.map((item: Word) => item.word);
@@ -211,7 +203,7 @@ describe('wordsController (e2e)', () => {
     });
 
     it('fewer words than count: returns all of them', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words/random?language=${WordLanguage.En}&count=5`)
         .expect(200);
       const words = res.body.map((item: Word) => item.word);
@@ -220,7 +212,7 @@ describe('wordsController (e2e)', () => {
 
     it('each word comes with all of its meanings and examples, and count is still the number of words', async () => {
       // 一個字有 3 個意思。如果是 JOIN 之後才 LIMIT，3 個意思會佔掉 3 列，抽到的字會變少
-      await request(app.getHttpServer())
+      await http
         .post('/words')
         .send({
           word: 'run',
@@ -237,7 +229,7 @@ describe('wordsController (e2e)', () => {
         })
         .expect(201);
 
-      const res = await request(app.getHttpServer())
+      const res = await http
         .get(`/words/random?language=${WordLanguage.En}&count=2`)
         .expect(200);
       expect(res.body).toHaveLength(2);
@@ -255,7 +247,7 @@ describe('wordsController (e2e)', () => {
       // 是 (1/10!)^4，幾乎不可能。所以只要出現 2 種以上的順序就算通過
       const orders = new Set<string>();
       for (let i = 0; i < 5; i++) {
-        const res = await request(app.getHttpServer())
+        const res = await http
           .get(`/words/random?language=${WordLanguage.Ja}&count=10`)
           .expect(200);
         orders.add(res.body.map((item: Word) => item.word).join(','));
@@ -266,7 +258,7 @@ describe('wordsController (e2e)', () => {
     describe('type filter', () => {
       // beforeEach 建的 10 個日文字都是預設的 word，這裡再加片語和文法各一個
       beforeEach(async () => {
-        await request(app.getHttpServer())
+        await http
           .post('/words')
           .send({
             word: '猫の手も借りたい',
@@ -274,7 +266,7 @@ describe('wordsController (e2e)', () => {
             type: WordType.Phrase,
           })
           .expect(201);
-        await request(app.getHttpServer())
+        await http
           .post('/words')
           .send({
             word: '〜ている',
@@ -285,7 +277,7 @@ describe('wordsController (e2e)', () => {
       });
 
       it('one type (a string in the URL): returns only that type', async () => {
-        const res = await request(app.getHttpServer())
+        const res = await http
           .get(
             `/words/random?language=${WordLanguage.Ja}&count=50&type=${WordType.Grammar}`,
           )
@@ -294,7 +286,7 @@ describe('wordsController (e2e)', () => {
       });
 
       it('two types (an array in the URL): returns both types and nothing else', async () => {
-        const res = await request(app.getHttpServer())
+        const res = await http
           .get(
             `/words/random?language=${WordLanguage.Ja}&count=50` +
               `&type=${WordType.Phrase}&type=${WordType.Grammar}`,
@@ -305,7 +297,7 @@ describe('wordsController (e2e)', () => {
       });
 
       it('no type: picks from every type', async () => {
-        const res = await request(app.getHttpServer())
+        const res = await http
           .get(`/words/random?language=${WordLanguage.Ja}&count=50`)
           .expect(200);
         // 10 個 word ＋ 片語 ＋ 文法
@@ -313,13 +305,13 @@ describe('wordsController (e2e)', () => {
       });
 
       it('unknown type: returns 400', async () => {
-        await request(app.getHttpServer())
+        await http
           .get(`/words/random?language=${WordLanguage.Ja}&type=idiom`)
           .expect(400);
       });
 
       it('one valid and one unknown type: returns 400', async () => {
-        await request(app.getHttpServer())
+        await http
           .get(
             `/words/random?language=${WordLanguage.Ja}&type=${WordType.Word}&type=idiom`,
           )
@@ -334,36 +326,25 @@ describe('wordsController (e2e)', () => {
       ['count=abc', `language=${WordLanguage.Ja}&count=abc`],
       ['count=2.5', `language=${WordLanguage.Ja}&count=2.5`],
     ])('%s: returns 400', async (_, query) => {
-      await request(app.getHttpServer())
-        .get(`/words/random?${query}`)
-        .expect(400);
+      await http.get(`/words/random?${query}`).expect(400);
     });
   });
 
   it('/words (POST) success and return 200', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const res = await http.post('/words').send(createWordDto).expect(201);
     const data = res.body;
     expect(data).toHaveProperty('id');
     expect(data).toMatchObject(createWordDto);
   });
 
   it('/words (POST) without meanings and links: returns empty arrays', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const res = await http.post('/words').send(createWordDto).expect(201);
     expect(res.body.meanings).toEqual([]);
     expect(res.body.links).toEqual([]);
   });
 
   it('/words (POST) with meanings, examples and links: saves all, pinned meaning first', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/words')
-      .send(createFullWordDto)
-      .expect(201);
+    const res = await http.post('/words').send(createFullWordDto).expect(201);
     const data = res.body;
 
     expect(data.meanings).toHaveLength(2);
@@ -385,14 +366,12 @@ describe('wordsController (e2e)', () => {
 
     expect(data.links).toMatchObject(createFullWordDto.links);
 
-    const resGet = await request(app.getHttpServer())
-      .get(`/words/${data.id}`)
-      .expect(200);
+    const resGet = await http.get(`/words/${data.id}`).expect(200);
     expect(resGet.body).toEqual({ ...data, kanjiumAccent: null });
   });
 
   it('/words (POST) failure and return error: nested data wrong format', async () => {
-    await request(app.getHttpServer())
+    await http
       .post('/words')
       .send({
         ...createFullWordDto,
@@ -400,12 +379,12 @@ describe('wordsController (e2e)', () => {
       })
       .expect(400);
 
-    const res = await request(app.getHttpServer()).get('/words').expect(200);
+    const res = await http.get('/words').expect(200);
     expect(res.body).toEqual({ items: [], total: 0 });
   });
 
   it('/words (POST) pitch accent is saved as text, several allowed', async () => {
-    const res = await request(app.getHttpServer())
+    const res = await http
       .post('/words')
       .send({ word: '一', language: 'ja', reading: 'ひと', pitchAccent: '0,2' })
       .expect(201);
@@ -413,30 +392,24 @@ describe('wordsController (e2e)', () => {
   });
 
   it('/words (POST) pitch accent as a number: returns 400', async () => {
-    await request(app.getHttpServer())
+    await http
       .post('/words')
       .send({ word: '雨', language: 'ja', pitchAccent: 1 })
       .expect(400);
   });
 
   it('/words (POST) failure and return error: language wrong format', async () => {
-    await request(app.getHttpServer())
-      .post('/words')
-      .send({ word: '雨', language: 'fr' })
-      .expect(400);
+    await http.post('/words').send({ word: '雨', language: 'fr' }).expect(400);
   });
 
   describe('type', () => {
     it('POST without type: saved as word', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/words')
-        .send(createWordDto)
-        .expect(201);
+      const res = await http.post('/words').send(createWordDto).expect(201);
       expect(res.body.type).toBe(WordType.Word);
     });
 
     it('POST with type grammar: saved as grammar', async () => {
-      const res = await request(app.getHttpServer())
+      const res = await http
         .post('/words')
         .send({
           word: '〜てしまう',
@@ -448,19 +421,16 @@ describe('wordsController (e2e)', () => {
     });
 
     it('POST with an unknown type: returns 400', async () => {
-      await request(app.getHttpServer())
+      await http
         .post('/words')
         .send({ ...createWordDto, type: 'noun' })
         .expect(400);
     });
 
     it('PATCH type: changes only the type', async () => {
-      const res = await request(app.getHttpServer())
-        .post('/words')
-        .send(createWordDto)
-        .expect(201);
+      const res = await http.post('/words').send(createWordDto).expect(201);
 
-      const patched = await request(app.getHttpServer())
+      const patched = await http
         .patch(`/words/${res.body.id}`)
         .send({ type: WordType.Phrase })
         .expect(200);
@@ -470,21 +440,16 @@ describe('wordsController (e2e)', () => {
   });
 
   it('/words (POST) failure and return error: id wrong format', async () => {
-    await request(app.getHttpServer())
+    await http
       .post('/words')
       .send({ word: '雨', language: WordLanguage.Ja, id: 999 })
       .expect(400);
   });
 
   it('/words/:id (GET) success and return 200', async () => {
-    const resPost = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const resPost = await http.post('/words').send(createWordDto).expect(201);
     const data = resPost.body;
-    const res = await request(app.getHttpServer())
-      .get(`/words/${data.id}`)
-      .expect(200);
+    const res = await http.get(`/words/${data.id}`).expect(200);
     expect(res.body).toEqual({ ...data, kanjiumAccent: null });
   });
 
@@ -501,13 +466,8 @@ describe('wordsController (e2e)', () => {
     });
 
     const createAndGet = async (word: object) => {
-      const { body } = await request(app.getHttpServer())
-        .post('/words')
-        .send(word)
-        .expect(201);
-      const res = await request(app.getHttpServer())
-        .get(`/words/${body.id}`)
-        .expect(200);
+      const { body } = await http.post('/words').send(word).expect(201);
+      const res = await http.get(`/words/${body.id}`).expect(200);
       return res.body as Record<string, unknown>;
     };
 
@@ -542,49 +502,39 @@ describe('wordsController (e2e)', () => {
   });
 
   it('/words/:id  (GET) failure and return error: id is string', async () => {
-    await request(app.getHttpServer()).get(`/words/abc`).expect(400);
+    await http.get(`/words/abc`).expect(400);
   });
 
   it('/words/:id  (GET) failure and return error: id is not existed', async () => {
-    await request(app.getHttpServer()).get(`/words/9999999999999`).expect(404);
+    await http.get(`/words/9999999999999`).expect(404);
   });
 
   it('/words/:id (DELETE) success and deleted item is not existed', async () => {
-    const resPost = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const resPost = await http.post('/words').send(createWordDto).expect(201);
     const data = resPost.body;
-    const res = await request(app.getHttpServer())
-      .get(`/words/${data.id}`)
-      .expect(200);
+    const res = await http.get(`/words/${data.id}`).expect(200);
     expect(res.body).toEqual({ ...data, kanjiumAccent: null });
-    await request(app.getHttpServer()).delete(`/words/${data.id}`).expect(204);
-    await request(app.getHttpServer()).get(`/words/${data.id}`).expect(404);
+    await http.delete(`/words/${data.id}`).expect(204);
+    await http.get(`/words/${data.id}`).expect(404);
   });
 
   it('/words/:id  (DELETE) failure and return error: id is string', async () => {
-    await request(app.getHttpServer()).delete(`/words/abc`).expect(400);
+    await http.delete(`/words/abc`).expect(400);
   });
 
   it('/words/:id  (DELETE) failure and return error: id is not existed', async () => {
-    await request(app.getHttpServer())
-      .delete(`/words/9999999999999`)
-      .expect(404);
+    await http.delete(`/words/9999999999999`).expect(404);
   });
 
   // PATCH /words/:id
 
   it('/words/:id (PATCH) success: updates only the fields sent (notes changes, word stays)', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const res = await http.post('/words').send(createWordDto).expect(201);
     const word = res.body;
 
     const notes = 'notes';
     expect(word.notes).toBeNull();
-    const wordResAfterPatch = await request(app.getHttpServer())
+    const wordResAfterPatch = await http
       .patch(`/words/${word.id}`)
       .send({ notes })
       .expect(200);
@@ -594,13 +544,10 @@ describe('wordsController (e2e)', () => {
   });
 
   it('/words/:id (PATCH) success: empty body returns the word unchanged', async () => {
-    const res = await request(app.getHttpServer())
-      .post('/words')
-      .send(createWordDto)
-      .expect(201);
+    const res = await http.post('/words').send(createWordDto).expect(201);
     const word = res.body;
 
-    const wordResAfterPatch = await request(app.getHttpServer())
+    const wordResAfterPatch = await http
       .patch(`/words/${word.id}`)
       .send({})
       .expect(200);
@@ -609,42 +556,34 @@ describe('wordsController (e2e)', () => {
   });
 
   it('/words/:id (PATCH) failure: changing to a word this user already has returns 409, and the word is not changed', async () => {
-    await request(app.getHttpServer())
+    await http
       .post('/words')
       .send({ word: '雨', language: WordLanguage.Ja })
       .expect(201);
-    const wordRes = await request(app.getHttpServer())
+    const wordRes = await http
       .post('/words')
       .send({ word: '雪', language: WordLanguage.Ja })
       .expect(201);
     const word = wordRes.body;
 
-    await request(app.getHttpServer())
-      .patch(`/words/${word.id}`)
-      .send({ word: '雨' })
-      .expect(409);
-    const wordResAfterPatch = await request(app.getHttpServer())
-      .get(`/words/${word.id}`)
-      .expect(200);
+    await http.patch(`/words/${word.id}`).send({ word: '雨' }).expect(409);
+    const wordResAfterPatch = await http.get(`/words/${word.id}`).expect(200);
     const wordAfterPatch = wordResAfterPatch.body;
     expect(wordAfterPatch.word).toBe('雪');
   });
 
   it('/words/:id (PATCH) failure: word does not exist returns 404', async () => {
-    await request(app.getHttpServer())
-      .patch('/words/9999')
-      .send({ word: '雨' })
-      .expect(404);
+    await http.patch('/words/9999').send({ word: '雨' }).expect(404);
   });
 
   it('/words/:id (PATCH) failure: body with meanings returns 400 (meanings have their own API)', async () => {
-    const wordRes = await request(app.getHttpServer())
+    const wordRes = await http
       .post('/words')
       .send({ word: '雪', language: WordLanguage.Ja })
       .expect(201);
     const word = wordRes.body;
 
-    await request(app.getHttpServer())
+    await http
       .patch(`/words/${word.id}`)
       .send({ meanings: [{ definition: 'fog' }] })
       .expect(400);

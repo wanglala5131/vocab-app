@@ -1,3 +1,4 @@
+import { AuthenticationContext } from '@nestjs/authentication';
 import {
   ConflictException,
   Injectable,
@@ -7,7 +8,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, EntityManager, Repository } from 'typeorm';
 
-import { CURRENT_USER_ID } from '../common/constants.js';
 import { Example, Meaning, Word } from '../words/entities/word.entity.js';
 import { CreateMeaningDto } from './dto/create-meaning.dto.js';
 import { UpdateMeaningDto } from './dto/update-meaning.dto.js';
@@ -26,6 +26,7 @@ export class MeaningsService {
     private wordRepository: Repository<Word>,
     private dataSource: DataSource,
     private embeddingsService: EmbeddingsService,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   async deleteMeaning(id: number) {
@@ -38,7 +39,7 @@ export class MeaningsService {
     const word = await this.wordRepository.findOne({
       where: {
         id,
-        userId: CURRENT_USER_ID,
+        userId: this.authenticationContext.requireUser().id,
       },
     });
     if (!word) {
@@ -50,7 +51,7 @@ export class MeaningsService {
     const meaning = await this.meaningRepository.findOne({
       where: {
         id,
-        word: { userId: CURRENT_USER_ID },
+        word: { userId: this.authenticationContext.requireUser().id },
       },
       relations: {
         examples: true,
