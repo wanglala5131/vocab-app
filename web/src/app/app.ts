@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import {
   ActivatedRouteSnapshot,
+  Data,
   NavigationEnd,
   Router,
   RouterLink,
@@ -11,6 +12,7 @@ import {
 } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { AuthService } from './auth/auth';
 import { LanguageStore } from './language';
 import { Language } from './words/word.model';
 
@@ -33,18 +35,34 @@ export class App {
     { value: 'en', label: '英文' },
   ];
 
+  protected readonly auth = inject(AuthService);
+  /** 登出失敗（例如連不上後端）時顯示在 toolbar */
+  protected readonly signOutFailed = signal(false);
+
   /**
-   * 目前的頁面是否鎖住語言（路由的 data.lockLanguage），鎖住的頁面不顯示語言切換。
-   * App 不在 <router-outlet> 裡面，拿不到頁面的 ActivatedRoute，所以每次換頁完成（NavigationEnd）
-   * 就從路由樹的根往下找到最裡面那一層，讀它的 data
+   * 目前頁面的路由 data。App 不在 <router-outlet> 裡面，拿不到頁面的 ActivatedRoute，
+   * 所以每次換頁完成（NavigationEnd）就從路由樹的根往下找到最裡面那一層，讀它的 data
    */
-  protected readonly languageLocked = toSignal(
+  private readonly routeData = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map(() => deepestChild(this.router.routerState.snapshot.root).data['lockLanguage'] === true),
+      map(() => deepestChild(this.router.routerState.snapshot.root).data),
     ),
-    { initialValue: false },
+    { initialValue: {} as Data },
   );
+  /** 鎖住語言的頁面（data.lockLanguage）不顯示語言切換 */
+  protected readonly languageLocked = computed(() => this.routeData()['lockLanguage'] === true);
+  /** 登入頁（data.hideNav）不顯示選單、語言切換和登出 */
+  protected readonly navHidden = computed(() => this.routeData()['hideNav'] === true);
+
+  protected async signOut(): Promise<void> {
+    this.signOutFailed.set(false);
+    try {
+      await this.auth.signOut();
+    } catch {
+      this.signOutFailed.set(true);
+    }
+  }
 }
 
 function deepestChild(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {

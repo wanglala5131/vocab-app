@@ -1,14 +1,21 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { AuthService, User } from './auth/auth';
 import { LanguageStore } from './language';
 
 @Component({ template: '' })
 class EmptyPage {}
 
 describe('App', () => {
+  // 假的 AuthService：測試直接改 user，signOut 用 vi.fn 看有沒有被叫到
+  const user = signal<User | null | undefined>(undefined);
+  let signOut: ReturnType<typeof vi.fn<() => Promise<void>>>;
+
   beforeEach(async () => {
+    user.set(undefined);
+    signOut = vi.fn<() => Promise<void>>().mockResolvedValue();
     // 語言存在 localStorage，每個測試從預設的日文開始
     localStorage.clear();
     await TestBed.configureTestingModule({
@@ -19,7 +26,9 @@ describe('App', () => {
           { path: 'words', component: EmptyPage },
           { path: 'words/new', component: EmptyPage, data: { lockLanguage: true } },
           { path: 'sources', component: EmptyPage },
+          { path: 'sign-in', component: EmptyPage, data: { hideNav: true } },
         ]),
+        { provide: AuthService, useValue: { user, signOut } },
       ],
     }).compileComponents();
   });
@@ -110,5 +119,45 @@ describe('App', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await fixture.whenStable();
     expect(nav.classList).not.toContain('open');
+  });
+
+  it('shows the sign-out button only when signed in', async () => {
+    const fixture = TestBed.createComponent(App);
+    const signOutButton = () => fixture.nativeElement.querySelector('.sign-out');
+    await fixture.whenStable();
+    expect(signOutButton()).toBeNull();
+
+    user.set({ id: 5, email: 'me@example.com' });
+    await fixture.whenStable();
+    signOutButton().click();
+    expect(signOut).toHaveBeenCalled();
+  });
+
+  it('shows 登出失敗 when signing out fails', async () => {
+    user.set({ id: 5, email: 'me@example.com' });
+    signOut.mockRejectedValue(new Error('offline'));
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+
+    fixture.nativeElement.querySelector('.sign-out').click();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.sign-out-error')?.textContent).toContain(
+      '登出失敗',
+    );
+  });
+
+  it('hides the nav, language switch and sign-out on the sign-in page', async () => {
+    user.set({ id: 5, email: 'me@example.com' });
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const el = fixture.nativeElement as HTMLElement;
+
+    await router.navigateByUrl('/sign-in');
+    await fixture.whenStable();
+    expect(el.querySelector('nav')).toBeNull();
+    expect(el.querySelector('.menu-button')).toBeNull();
+    expect(el.querySelector('.language-switch')).toBeNull();
+    expect(el.querySelector('.sign-out')).toBeNull();
+    expect(el.querySelector('.title')?.textContent).toContain('單字本');
   });
 });

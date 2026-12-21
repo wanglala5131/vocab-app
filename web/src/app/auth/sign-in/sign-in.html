@@ -1,0 +1,36 @@
+<h1>登入</h1>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-form-field>
+    <mat-label>信箱</mat-label>
+    <input matInput type="email" formControlName="email" autocomplete="username" required />
+    @if (form.controls.email.hasError('required')) {
+      <mat-error>請輸入信箱</mat-error>
+    } @else if (form.controls.email.hasError('email')) {
+      <mat-error>信箱格式不對</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>密碼</mat-label>
+    <input
+      matInput
+      type="password"
+      formControlName="password"
+      autocomplete="current-password"
+      required
+    />
+    @if (form.controls.password.hasError('required')) {
+      <mat-error>請輸入密碼</mat-error>
+    }
+  </mat-form-field>
+
+  <!-- role="alert"：出現時螢幕閱讀器會唸出來 -->
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <button mat-flat-button type="submit" [disabled]="submitting()">
+    {{ submitting() ? '登入中…' : '登入' }}
+  </button>
+</form>

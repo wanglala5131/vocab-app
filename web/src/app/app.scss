@@ -76,6 +76,32 @@ nav {
   }
 }
 
+// 登出：跟語言切換同樣低調的文字按鈕
+.sign-out {
+  margin-left: 12px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 20px;
+  background: none;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+  }
+}
+
+.sign-out-error {
+  margin-left: 12px;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}
+
 // 每一頁最下面，不搶內容的注意力
 footer {
   max-width: 720px;
