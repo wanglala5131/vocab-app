@@ -1,4 +1,5 @@
 import { AiModule } from '@nestjs/ai';
+import { AuthenticationModule } from '@nestjs/authentication';
 import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_PIPE } from '@nestjs/core';
@@ -8,6 +9,8 @@ import { google } from '@ai-sdk/google';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { Session } from './auth/session.entity.js';
 import { ExamplesModule } from './examples/examples.module.js';
 import { LinksModule } from './links/links.module.js';
 import { MeaningsModule } from './meanings/meanings.module.js';
@@ -16,6 +19,7 @@ import {
   PracticeError,
 } from './practices/entities/practice.entity.js';
 import { PracticesModule } from './practices/practices.module.js';
+import { User } from './users/user.entity.js';
 import { AiFill } from './words/entities/ai-fill.entity.js';
 import { JaPitchAccent } from './words/entities/ja-pitch-accent.entity.js';
 import { Example, Link, Meaning, Word } from './words/entities/word.entity.js';
@@ -42,6 +46,8 @@ import { WordsModule } from './words/words.module.js';
           Practice,
           PracticeError,
           JaPitchAccent,
+          User,
+          Session,
         ],
         synchronize: false,
       }),
@@ -54,6 +60,17 @@ import { WordsModule } from './words/words.module.js';
     ExamplesModule,
     LinksModule,
     PracticesModule,
+    AuthenticationModule.forRoot({
+      // 第 3 步才改成每個 API 都要登入，現在只有 /auth/me 檢查
+      globalGuard: false,
+      session: {
+        idleTtl: '14d',
+        absoluteTtl: '30d',
+        // 正式環境是 HTTPS；本機是 http，Safari 不接受 http 的 Secure cookie
+        cookie: { secure: process.env.NODE_ENV === 'production' },
+      },
+    }),
+    AuthModule,
     AiModule.forRoot({
       isGlobal: true,
       models: {

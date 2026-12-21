@@ -5,6 +5,8 @@ import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // 前端和 API 在同一個網址底下，API 都放在 /api 後面
+  app.setGlobalPrefix('api');
 
   const config = new DocumentBuilder()
     .setTitle('Vocab APP')
@@ -14,11 +16,7 @@ async function bootstrap() {
     .build();
   const documentFactory = () => SwaggerModule.createDocument(app, config);
 
-  SwaggerModule.setup('api', app, documentFactory);
-
-  app.enableCors({
-    origin: ['http://localhost:4200'],
-  });
+  SwaggerModule.setup('docs', app, documentFactory);
 
   await app.listen(process.env.PORT ?? 3000);
 }

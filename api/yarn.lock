@@ -383,6 +383,11 @@
   resolved "https://registry.yarnpkg.com/@nestjs/ai/-/ai-1.0.0.tgz#bc34801065cb9c4498862876c7606d36b9c2dd5c"
   integrity sha512-LYg+GvfM2JBXXdBEVVO4Ezrb4RolPy8j+71kEphJM64GIIBl1qoJqgZe3I83ADdhTooYsUoRYMS1EKC+fQZMIQ==
 
+"@nestjs/authentication@^1.0.0":
+  version "1.0.0"
+  resolved "https://registry.yarnpkg.com/@nestjs/authentication/-/authentication-1.0.0.tgz#39e3a08f7e0dc8d022b35b794609684e69280bb4"
+  integrity sha512-OeS8h+3elBMsLpAZ/io/J4cN7bkgAvjbkIQ+nuaLcx03ahzlSnT1Y8M3fMhqOUsGuXe8HoLEcrDd0JzhCKzrkA==
+
 "@nestjs/cli@^12.0.0":
   version "12.0.15"
   resolved "https://registry.yarnpkg.com/@nestjs/cli/-/cli-12.0.15.tgz#53e51e8352d22fc4ac2b659454c14d81d7d932f7"
