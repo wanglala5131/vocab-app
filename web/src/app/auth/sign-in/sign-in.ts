@@ -1,5 +1,6 @@
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, resource, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -11,7 +12,7 @@ import { AuthService } from '../auth';
 
 @Component({
   selector: 'app-sign-in',
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [DatePipe, ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   providers: [formFieldDefaults],
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.scss',
@@ -30,6 +31,15 @@ export class SignInPage {
   protected readonly submitting = signal(false);
   protected readonly errorMessage = signal('');
 
+  /** 目前幾個人在試用。查不到就不顯示人數，按鈕照樣可以按 */
+  protected readonly demoStatus = resource({ loader: () => this.auth.demoStatus() });
+  protected readonly demoFull = computed(() => {
+    const status = this.demoStatus.hasValue() ? this.demoStatus.value() : undefined;
+    return status !== undefined && status.active >= status.max;
+  });
+  protected readonly startingDemo = signal(false);
+  protected readonly demoErrorMessage = signal('');
+
   protected async submit(): Promise<void> {
     if (this.form.invalid || this.submitting()) {
       this.form.markAllAsTouched();
@@ -45,6 +55,24 @@ export class SignInPage {
       this.errorMessage.set(messageFor(error));
     } finally {
       this.submitting.set(false);
+    }
+  }
+
+  protected async startDemo(): Promise<void> {
+    if (this.startingDemo()) {
+      return;
+    }
+    this.startingDemo.set(true);
+    this.demoErrorMessage.set('');
+    try {
+      await this.auth.startDemo();
+      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
+    } catch (error) {
+      this.demoErrorMessage.set(demoMessageFor(error));
+      // 可能剛好滿了：重新查人數，按鈕和最快可以再試的時間跟著更新
+      this.demoStatus.reload();
+    } finally {
+      this.startingDemo.set(false);
     }
   }
 }
@@ -65,4 +93,18 @@ function messageFor(error: unknown): string {
     return '連不上伺服器，請稍後再試';
   }
   return '登入失敗，請稍後再試';
+}
+
+function demoMessageFor(error: unknown): string {
+  const status = error instanceof HttpErrorResponse ? error.status : undefined;
+  if (status === 403) {
+    return '目前不開放試用';
+  }
+  if (status === 429) {
+    return '試用人數已滿，請稍後再試';
+  }
+  if (status === 0) {
+    return '連不上伺服器，請稍後再試';
+  }
+  return '試用失敗，請稍後再試';
 }

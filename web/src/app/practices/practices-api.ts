@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { AuthService } from '../auth/auth';
 import { Language } from '../words/word.model';
 import { CreatePracticeRequest, ErrorStat, Practice, ReviewRequest } from './practice.model';
 
@@ -10,6 +11,7 @@ import { CreatePracticeRequest, ErrorStat, Practice, ReviewRequest } from './pra
 @Injectable({ providedIn: 'root' })
 export class PracticesApi {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly baseUrl = `${environment.apiUrl}/practices`;
 
   /** 新的在前面 */
@@ -28,7 +30,9 @@ export class PracticesApi {
 
   /** 請 AI 批改，取代舊的批改。失敗時練習不變，回 429／502／503 */
   aiReview(id: number): Observable<Practice> {
-    return this.http.post<Practice>(`${this.baseUrl}/${id}/ai-review`, {});
+    return this.http
+      .post<Practice>(`${this.baseUrl}/${id}/ai-review`, {})
+      .pipe(tap(() => void this.auth.refreshAiUsage()));
   }
 
   /** 自己填批改，取代舊的批改 */

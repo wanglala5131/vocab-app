@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
+import { AuthService } from '../../auth/auth';
 import { aiErrorMessage } from '../../shared/ai-error-message';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { formFieldDefaults } from '../../shared/form-field-defaults';
@@ -39,6 +40,9 @@ import { ReviewDialog, ReviewDialogData } from '../review-dialog/review-dialog';
 export class PracticeItem {
   private readonly api = inject(PracticesApi);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
+  /** 試用帳號的 AI 批改剩幾次；一般使用者是 null（沒有限制） */
+  protected readonly aiReviewLeft = computed(() => this.auth.aiRemaining()?.grade ?? null);
 
   readonly practice = input.required<Practice>();
   readonly language = input.required<Language>();

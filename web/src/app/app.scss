@@ -202,3 +202,13 @@ footer {
     transition: none;
   }
 }
+
+// 試用中的提醒，在 toolbar 下面一整條
+.demo-banner {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+  font: var(--mat-sys-body-medium);
+  text-align: center;
+}

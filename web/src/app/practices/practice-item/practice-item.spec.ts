@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 
+import { AuthService } from '../../auth/auth';
 import { environment } from '../../../environments/environment';
 import { Practice } from '../practice.model';
 import { PracticeItem } from './practice-item';
@@ -209,5 +210,54 @@ describe('PracticeItem', () => {
     open.mockReturnValue({ afterClosed: () => of(undefined) });
     button('刪除').click();
     expect(deleted).not.toHaveBeenCalled();
+  });
+
+  describe('demo user', () => {
+    const meUrl = `${environment.apiUrl}/auth/me`;
+    const demo = (gradeUsed: number) => ({
+      id: 42,
+      email: 'demo-x@demo.invalid',
+      demoExpiresAt: '2026-12-22T08:00:00.000Z',
+      aiUsage: { fill: { used: 0, limit: 5 }, grade: { used: gradeUsed, limit: 5 } },
+    });
+
+    async function signInAsDemo(gradeUsed: number): Promise<void> {
+      const result = TestBed.inject(AuthService).ensureUser();
+      http.expectOne(meUrl).flush(demo(gradeUsed));
+      await result;
+    }
+
+    it('shows how many AI reviews are left', async () => {
+      const { fixture, el } = render(pending);
+      await signInAsDemo(3);
+      fixture.detectChanges();
+      const aiButton = () =>
+        [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('AI 批改'))!;
+      expect(aiButton().textContent).toContain('（剩 2 次）');
+      expect(aiButton().disabled).toBe(false);
+    });
+
+    it('asks /auth/me again after an AI review, and the count goes down', async () => {
+      const { fixture, el } = render(pending);
+      await signInAsDemo(3);
+      fixture.detectChanges();
+      [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('AI 批改'))!.click();
+
+      http.expectOne(`${baseUrl}/7/ai-review`).flush(reviewed);
+      http.expectOne(meUrl).flush(demo(4));
+      await fixture.whenStable();
+      expect(TestBed.inject(AuthService).aiRemaining()).toEqual({ fill: 5, grade: 1 });
+    });
+
+    it('disables AI review when none are left', async () => {
+      const { fixture, el } = render(pending);
+      await signInAsDemo(5);
+      fixture.detectChanges();
+      const aiButton = [...el.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('AI 批改'),
+      )!;
+      expect(aiButton.textContent).toContain('（剩 0 次）');
+      expect(aiButton.disabled).toBe(true);
+    });
   });
 });

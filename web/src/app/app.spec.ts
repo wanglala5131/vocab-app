@@ -160,4 +160,20 @@ describe('App', () => {
     expect(el.querySelector('.sign-out')).toBeNull();
     expect(el.querySelector('.title')?.textContent).toContain('單字本');
   });
+
+  it('shows when a demo user expires, and nothing for a regular user', async () => {
+    user.set({ id: 5, email: 'me@example.com', demoExpiresAt: null });
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.demo-banner')).toBeNull();
+
+    user.set({
+      id: 42,
+      email: 'demo-x@demo.invalid',
+      demoExpiresAt: new Date(2026, 11, 22, 16, 5).toISOString(),
+    });
+    await fixture.whenStable();
+    expect(el.querySelector('.demo-banner')?.textContent).toContain('16:05 到期');
+  });
 });

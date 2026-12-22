@@ -1,13 +1,36 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
+export interface AiUsageCount {
+  used: number;
+  limit: number;
+}
+
+/** demo user 的 AI 補字（fill）、AI 批改（grade）各用了幾次 */
+export interface AiUsage {
+  fill: AiUsageCount;
+  grade: AiUsageCount;
+}
+
 export interface User {
   id: number;
   email: string;
+  /** demo user 的到期時間（ISO 字串）；一般使用者是 null */
+  demoExpiresAt?: string | null;
+  /** 只有 GET /auth/me 會帶。一般使用者是 null（沒有次數限制） */
+  aiUsage?: AiUsage | null;
+}
+
+/** GET /auth/demo/status：登入頁顯示的試用人數 */
+export interface DemoStatus {
+  active: number;
+  max: number;
+  /** 滿了的時候最快什麼時候空出位置；沒滿是 null */
+  nextSlotAt: string | null;
 }
 
 /** 整頁重新載入到某個網址。抽出來是為了測試時換掉（測試環境不能真的換頁） */
@@ -31,6 +54,16 @@ export class AuthService {
   /** undefined：還沒問過後端；null：問過，沒有登入 */
   private readonly _user = signal<User | null | undefined>(undefined);
   readonly user = this._user.asReadonly();
+
+  /** demo user 的 AI 補字、AI 批改各剩幾次；一般使用者或還不知道是誰時是 null */
+  readonly aiRemaining = computed(() => {
+    const usage = this._user()?.aiUsage;
+    if (!usage) {
+      return null;
+    }
+    const left = ({ used, limit }: AiUsageCount) => Math.max(0, limit - used);
+    return { fill: left(usage.fill), grade: left(usage.grade) };
+  });
 
   /** 正在問 /auth/me 的那一次。同時有好幾個地方要問時共用，不重複送 */
   private pending: Promise<User | null> | undefined;
@@ -68,6 +101,37 @@ export class AuthService {
     );
     this._user.set(user);
     return user;
+  }
+
+  /** 直接試用：後端建一個 demo user 並登入，再問一次 /auth/me 拿到 AI 次數 */
+  async startDemo(): Promise<User> {
+    const user = await firstValueFrom(this.http.post<User>(`${this.baseUrl}/demo`, {}));
+    this._user.set(user);
+    await this.refresh();
+    return this._user() ?? user;
+  }
+
+  /** 登入頁用：目前幾個人在試用 */
+  demoStatus(): Promise<DemoStatus> {
+    return firstValueFrom(this.http.get<DemoStatus>(`${this.baseUrl}/demo/status`));
+  }
+
+  /** 用完 AI 之後更新剩幾次。一般使用者沒有次數，不用問；失敗就留著舊的數字 */
+  async refreshAiUsage(): Promise<void> {
+    if (this._user()?.aiUsage) {
+      await this.refresh();
+    }
+  }
+
+  /** 重新問 /auth/me。401 時忘掉使用者，其他錯誤留著原本的 */
+  private async refresh(): Promise<void> {
+    try {
+      this._user.set(await firstValueFrom(this.http.get<User>(`${this.baseUrl}/me`)));
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this._user.set(null);
+      }
+    }
   }
 
   /**

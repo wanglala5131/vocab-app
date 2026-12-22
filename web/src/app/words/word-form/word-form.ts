@@ -21,6 +21,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 
+import { AuthService } from '../../auth/auth';
 import { formFieldDefaults } from '../../shared/form-field-defaults';
 import { LanguageStore } from '../../language';
 import { notBlank } from '../../shared/validators';
@@ -84,6 +85,9 @@ export class WordFormPage {
   private readonly api = inject(WordsApi);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  /** 試用帳號的 AI 補字剩幾次；一般使用者是 null（沒有限制） */
+  private readonly auth = inject(AuthService);
+  protected readonly aiFillLeft = computed(() => this.auth.aiRemaining()?.fill ?? null);
 
   /**
    * 語言用打開這一頁時 toolbar 選的，之後固定不變（這一頁的語言切換是鎖住的，見 app.routes.ts）。

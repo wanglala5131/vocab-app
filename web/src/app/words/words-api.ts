@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { AuthService } from '../auth/auth';
 import {
   AiFillRequest,
   AiFillResponse,
@@ -22,6 +23,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class WordsApi {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly baseUrl = `${environment.apiUrl}/words`;
 
   /** 搜尋單字。text 會分頁；meaning 只回最像的前 10 個，不送 page、pageSize */
@@ -100,6 +102,8 @@ export class WordsApi {
   /** 請 AI 產生建議的內容，不會新增單字。refetch 為 true 時不用快取，重問 AI 並取代快取 */
   aiFill(body: AiFillRequest, refetch = false): Observable<AiFillResponse> {
     const params = refetch ? new HttpParams().set('refetch', true) : undefined;
-    return this.http.post<AiFillResponse>(`${this.baseUrl}/ai-fill`, body, { params });
+    return this.http
+      .post<AiFillResponse>(`${this.baseUrl}/ai-fill`, body, { params })
+      .pipe(tap(() => void this.auth.refreshAiUsage()));
   }
 }

@@ -112,8 +112,11 @@
         AI 批改中…
       </span>
     } @else {
-      <button mat-button type="button" (click)="aiReview()">
+      <button mat-button type="button" [disabled]="aiReviewLeft() === 0" (click)="aiReview()">
         {{ reviewed() ? 'AI 再批改' : 'AI 批改' }}
+        @if (aiReviewLeft() !== null) {
+          （剩 {{ aiReviewLeft() }} 次）
+        }
       </button>
       <button mat-button type="button" (click)="startEdit()">修改</button>
       <button mat-button type="button" (click)="openReview()">

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -17,7 +18,7 @@ import { LanguageStore } from './language';
 import { Language } from './words/word.model';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule],
   selector: 'app-root',
   host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
   styleUrl: './app.scss',

@@ -115,4 +115,76 @@ describe('AuthService', () => {
     expect(auth.user()).toBeNull();
     expect(await auth.ensureUser()).toBeNull();
   });
+
+  describe('demo users', () => {
+    const demo = {
+      id: 42,
+      email: 'demo-x@demo.invalid',
+      demoExpiresAt: '2026-12-22T08:00:00.000Z',
+    };
+    const usage = (fill: number, grade: number) => ({
+      fill: { used: fill, limit: 5 },
+      grade: { used: grade, limit: 5 },
+    });
+    /** 等 auth 裡上一個 await 跑完，下一個請求才會送出 */
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    it('startDemo creates the demo user, then asks /auth/me for the AI usage', async () => {
+      const result = auth.startDemo();
+      const create = http.expectOne(`${baseUrl}/demo`);
+      expect(create.request.method).toBe('POST');
+      create.flush(demo);
+      await settle();
+      http.expectOne(`${baseUrl}/me`).flush({ ...demo, aiUsage: usage(0, 0) });
+
+      expect(await result).toEqual({ ...demo, aiUsage: usage(0, 0) });
+      expect(auth.aiRemaining()).toEqual({ fill: 5, grade: 5 });
+    });
+
+    /** 用 ensureUser 讓 auth 記住這個使用者 */
+    async function signedInAs(user: object): Promise<void> {
+      const result = auth.ensureUser();
+      http.expectOne(`${baseUrl}/me`).flush(user);
+      await result;
+    }
+
+    it('aiRemaining is null for a regular user', async () => {
+      await signedInAs({ ...me, demoExpiresAt: null, aiUsage: null });
+      expect(auth.aiRemaining()).toBeNull();
+    });
+
+    it('aiRemaining never goes below 0', async () => {
+      await signedInAs({ ...demo, aiUsage: usage(7, 2) });
+      expect(auth.aiRemaining()).toEqual({ fill: 0, grade: 3 });
+    });
+
+    it('refreshAiUsage does not ask for a regular user', async () => {
+      await signedInAs({ ...me, aiUsage: null });
+      await auth.refreshAiUsage();
+      // 沒有送請求（afterEach 的 verify 會抓到多送的）
+    });
+
+    it('refreshAiUsage asks /auth/me again for a demo user', async () => {
+      await signedInAs({ ...demo, aiUsage: usage(1, 0) });
+      const refreshed = auth.refreshAiUsage();
+      http.expectOne(`${baseUrl}/me`).flush({ ...demo, aiUsage: usage(2, 0) });
+      await refreshed;
+      expect(auth.aiRemaining()).toEqual({ fill: 3, grade: 5 });
+    });
+
+    it('refreshAiUsage keeps the old numbers when the server cannot be reached', async () => {
+      await signedInAs({ ...demo, aiUsage: usage(1, 0) });
+      const refreshed = auth.refreshAiUsage();
+      http.expectOne(`${baseUrl}/me`).error(new ProgressEvent('error'));
+      await refreshed;
+      expect(auth.aiRemaining()).toEqual({ fill: 4, grade: 5 });
+    });
+
+    it('demoStatus asks /auth/demo/status', async () => {
+      const status = { active: 3, max: 20, nextSlotAt: null };
+      const result = auth.demoStatus();
+      http.expectOne(`${baseUrl}/demo/status`).flush(status);
+      expect(await result).toEqual(status);
+    });
+  });
 });

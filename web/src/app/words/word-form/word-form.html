@@ -24,9 +24,18 @@
       </mat-select>
     </mat-form-field>
 
-    <button class="ai-fill" mat-stroked-button type="button" (click)="openAiFill()">
+    <button
+      class="ai-fill"
+      mat-stroked-button
+      type="button"
+      [disabled]="aiFillLeft() === 0"
+      (click)="openAiFill()"
+    >
       <mat-icon>auto_awesome</mat-icon>
       AI 補字
+      @if (aiFillLeft() !== null) {
+        （剩 {{ aiFillLeft() }} 次）
+      }
     </button>
 
     @if (language() === 'ja') {

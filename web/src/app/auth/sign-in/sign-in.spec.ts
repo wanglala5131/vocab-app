@@ -3,7 +3,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
-import { AuthService, User } from '../auth';
+import { AuthService, DemoStatus, User } from '../auth';
 import { SignInPage } from './sign-in';
 
 @Component({ template: '' })
@@ -14,10 +14,16 @@ describe('SignInPage', () => {
   let el: HTMLElement;
   let router: Router;
   let signIn: ReturnType<typeof vi.fn<(email: string, password: string) => Promise<User>>>;
+  let startDemo: ReturnType<typeof vi.fn<() => Promise<User>>>;
+  let demoStatus: ReturnType<typeof vi.fn<() => Promise<DemoStatus>>>;
   const me = { id: 5, email: 'me@example.com' };
 
   beforeEach(async () => {
     signIn = vi.fn<(email: string, password: string) => Promise<User>>();
+    startDemo = vi.fn<() => Promise<User>>();
+    demoStatus = vi
+      .fn<() => Promise<DemoStatus>>()
+      .mockResolvedValue({ active: 3, max: 20, nextSlotAt: null });
     TestBed.configureTestingModule({
       imports: [SignInPage],
       providers: [
@@ -25,7 +31,7 @@ describe('SignInPage', () => {
           { path: 'words', component: EmptyPage },
           { path: 'cards', component: EmptyPage },
         ]),
-        { provide: AuthService, useValue: { signIn } },
+        { provide: AuthService, useValue: { signIn, startDemo, demoStatus } },
       ],
     });
     router = TestBed.inject(Router);
@@ -106,5 +112,64 @@ describe('SignInPage', () => {
       expect(button.disabled).toBe(false);
     });
     expect(router.url).toBe('/words');
+  });
+
+  describe('demo', () => {
+    const demoButton = () => el.querySelector<HTMLButtonElement>('.demo-button')!;
+
+    /** 重新建一次元件，讓它用新的 demoStatus 結果 */
+    async function renderWithStatus(status: DemoStatus): Promise<void> {
+      demoStatus.mockResolvedValue(status);
+      fixture = TestBed.createComponent(SignInPage);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+    }
+
+    it('shows how many people are trying it and the limits', () => {
+      expect(el.textContent).toContain('目前 3／20 人在試用');
+      expect(el.textContent).toContain('2 小時後或登出時');
+      expect(demoButton().disabled).toBe(false);
+    });
+
+    it('when full, disables the button and shows when to try again', async () => {
+      const nextSlotAt = new Date(2026, 11, 22, 14, 30).toISOString();
+      await renderWithStatus({ active: 20, max: 20, nextSlotAt });
+      expect(demoButton().disabled).toBe(true);
+      expect(el.textContent).toContain('最快 14:30 可以再試');
+    });
+
+    it('still lets people try when the count cannot be loaded', async () => {
+      demoStatus.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
+      fixture = TestBed.createComponent(SignInPage);
+      el = fixture.nativeElement;
+      await fixture.whenStable();
+      expect(el.textContent).not.toContain('人在試用');
+      expect(demoButton().disabled).toBe(false);
+    });
+
+    it('starts a demo and goes to /words', async () => {
+      startDemo.mockResolvedValue({ id: 42, email: 'demo-x@demo.invalid' });
+      demoButton().click();
+      await fixture.whenStable();
+      expect(startDemo).toHaveBeenCalled();
+      expect(router.url).toBe('/words');
+    });
+
+    it('on 429 says it is full and loads the count again', async () => {
+      startDemo.mockRejectedValue(new HttpErrorResponse({ status: 429 }));
+      demoStatus.mockClear();
+      demoButton().click();
+      await fixture.whenStable();
+      expect(errorText()).toBe('試用人數已滿，請稍後再試');
+      expect(demoStatus).toHaveBeenCalled();
+      expect(router.url).toBe('/');
+    });
+
+    it('on 403 says the demo is not available', async () => {
+      startDemo.mockRejectedValue(new HttpErrorResponse({ status: 403 }));
+      demoButton().click();
+      await fixture.whenStable();
+      expect(errorText()).toBe('目前不開放試用');
+    });
   });
 });

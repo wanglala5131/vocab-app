@@ -55,6 +55,13 @@
   }
 </mat-toolbar>
 
+<!-- 試用帳號：提醒什麼時候到期、資料會被刪掉 -->
+@if (auth.user()?.demoExpiresAt; as expiresAt) {
+  <p class="demo-banner" role="status">
+    試用中，{{ expiresAt | date: 'HH:mm' }} 到期。到期或登出後，帳號和資料都會刪除。
+  </p>
+}
+
 <main>
   <router-outlet />
 </main>

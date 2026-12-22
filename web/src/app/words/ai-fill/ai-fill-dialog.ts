@@ -5,6 +5,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 
+import { AuthService } from '../../auth/auth';
 import { aiErrorMessage } from '../../shared/ai-error-message';
 import { PART_OF_SPEECH_OPTIONS, partOfSpeechLabel } from '../word.constants';
 import { AiFillMeaning, AiFillRequest } from '../word.model';
@@ -48,6 +49,9 @@ export interface AiFillSelection {
 })
 export class AiFillDialog {
   private readonly api = inject(WordsApi);
+  private readonly auth = inject(AuthService);
+  /** 試用帳號的 AI 補字用完了：「重新產生」也算一次，所以停用 */
+  protected readonly noFillLeft = computed(() => this.auth.aiRemaining()?.fill === 0);
   private readonly dialogRef = inject<MatDialogRef<AiFillDialog, AiFillSelection>>(MatDialogRef);
   protected readonly data = inject<AiFillDialogData>(MAT_DIALOG_DATA);
 

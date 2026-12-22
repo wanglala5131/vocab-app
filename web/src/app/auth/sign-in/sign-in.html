@@ -34,3 +34,32 @@
     {{ submitting() ? '登入中…' : '登入' }}
   </button>
 </form>
+
+<section class="demo" aria-labelledby="demo-title">
+  <h2 id="demo-title">沒有帳號？直接試用</h2>
+  <p class="hint">
+    會建一個有範例單字的試用帳號，2 小時後或登出時，帳號和資料都會刪除。 AI 補字、AI 批改各可以用 5
+    次；所有試用者 24 小時內加起來最多 100 次。
+  </p>
+
+  @if (demoStatus.hasValue()) {
+    <p class="count">目前 {{ demoStatus.value().active }}／{{ demoStatus.value().max }} 人在試用</p>
+    @if (demoFull() && demoStatus.value().nextSlotAt; as nextSlotAt) {
+      <p class="count">人數已滿，最快 {{ nextSlotAt | date: 'HH:mm' }} 可以再試</p>
+    }
+  }
+
+  @if (demoErrorMessage()) {
+    <p class="error" role="alert">{{ demoErrorMessage() }}</p>
+  }
+
+  <button
+    mat-stroked-button
+    type="button"
+    class="demo-button"
+    [disabled]="startingDemo() || demoFull()"
+    (click)="startDemo()"
+  >
+    {{ startingDemo() ? '建立試用帳號中…' : '直接試用' }}
+  </button>
+</section>

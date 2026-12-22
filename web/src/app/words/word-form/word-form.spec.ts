@@ -5,6 +5,7 @@ import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
+import { AuthService } from '../../auth/auth';
 import { environment } from '../../../environments/environment';
 import { LanguageStore } from '../../language';
 import { WordFormPage } from './word-form';
@@ -204,5 +205,25 @@ describe('WordFormPage', () => {
     page['links'].at(0).patchValue({ title: 'x', url: 'javascript:alert(1)' });
     page['submit']();
     http.expectNone(baseUrl);
+  });
+
+  it('demo user: shows how many AI fills are left, and disables AI fill at 0', async () => {
+    const auth = TestBed.inject(AuthService);
+    const result = auth.ensureUser();
+    http.expectOne(`${environment.apiUrl}/auth/me`).flush({
+      id: 42,
+      email: 'demo-x@demo.invalid',
+      demoExpiresAt: '2026-12-22T08:00:00.000Z',
+      aiUsage: { fill: { used: 5, limit: 5 }, grade: { used: 0, limit: 5 } },
+    });
+    await result;
+
+    const { fixture } = render();
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'button.ai-fill',
+    )!;
+    expect(button.textContent).toContain('（剩 0 次）');
+    expect(button.disabled).toBe(true);
   });
 });
