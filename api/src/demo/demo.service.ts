@@ -5,8 +5,10 @@ import { ConfigService } from '@nestjs/config';
 
 import {
   DataSource,
+  IsNull,
   LessThanOrEqual,
   MoreThan,
+  Not,
   type EntityManager,
 } from 'typeorm';
 
@@ -74,6 +76,17 @@ export class DemoService {
     });
 
     return user;
+  }
+
+  /**
+   * 刪掉這個 demo user（CASCADE 連資料和 session 一起刪）。
+   * 只刪 demo user：傳進一般使用者的 id 時什麼都不做
+   */
+  async deleteDemoUser(userId: number): Promise<void> {
+    await this.dataSource.manager.delete(User, {
+      id: userId,
+      demoExpiresAt: Not(IsNull()),
+    });
   }
 
   /** 把範本帳號的單字、意思、例句、連結、練習、批改錯誤複製給 demo user */

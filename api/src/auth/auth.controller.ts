@@ -88,15 +88,18 @@ export class AuthController {
     return user;
   }
 
-  /** 登出：刪掉這個瀏覽器的 session */
+  /** 登出：刪掉這個瀏覽器的 session；demo user 連帳號和資料一起刪掉 */
   @Post('sign-out')
   @HttpCode(204)
   @ApiNoContentResponse({ description: '已登出' })
   @ApiUnauthorizedResponse({ description: '沒有登入' })
-  async signOut(): Promise<void> {
+  async signOut(@CurrentUser() user: User): Promise<void> {
     const signedOut = await this.signInService.signOut();
     if (!signedOut) {
       throw new UnauthorizedException('Not signed in');
+    }
+    if (user.demoExpiresAt) {
+      await this.demoService.deleteDemoUser(user.id);
     }
   }
 

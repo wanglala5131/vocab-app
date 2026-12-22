@@ -1,3 +1,4 @@
+import { PasswordHasher } from '@nestjs/authentication';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
@@ -5,7 +6,11 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 
-import { DEMO_TTL_MS, MAX_DEMO_USERS } from '../src/demo/demo.service.js';
+import {
+  DEMO_TTL_MS,
+  DemoService,
+  MAX_DEMO_USERS,
+} from '../src/demo/demo.service.js';
 import { AppModule } from './../src/app.module.js';
 import { withFakeEmbeddings } from './fake-embeddings.js';
 import { TEST_USER_ID } from './sign-in.js';
@@ -391,6 +396,80 @@ describe('demo users (e2e)', () => {
       expect(
         words.body.items.map((w: { word: string }) => w.word).sort(),
       ).toEqual(['wither', '傘']);
+    });
+  });
+
+  describe('sign out deletes a demo user', () => {
+    it('204, and the demo user and its data are gone', async () => {
+      await dataSource.query(
+        "INSERT INTO words (word, language, user_id) VALUES ('wither', 'en', (SELECT id FROM users WHERE email = $1))",
+        [TEMPLATE_EMAIL],
+      );
+      const res = await server().post('/auth/demo').expect(201);
+      const cookie = sessionCookie(res);
+      const id = res.body.id;
+
+      await server().post('/auth/sign-out').set('Cookie', cookie).expect(204);
+
+      expect(
+        await dataSource.query('SELECT id FROM users WHERE id = $1', [id]),
+      ).toEqual([]);
+      expect(
+        await dataSource.query('SELECT id FROM words WHERE user_id = $1', [id]),
+      ).toEqual([]);
+      await server().get('/auth/me').set('Cookie', cookie).expect(401);
+    });
+
+    it("keeps the demo user's AI usage rows, with user_id set to null", async () => {
+      const res = await server().post('/auth/demo').expect(201);
+      await dataSource.query(
+        "INSERT INTO demo_ai_usages (user_id, kind) VALUES ($1, 'grade')",
+        [res.body.id],
+      );
+
+      await server()
+        .post('/auth/sign-out')
+        .set('Cookie', sessionCookie(res))
+        .expect(204);
+
+      expect(
+        await dataSource.query('SELECT user_id, kind FROM demo_ai_usages'),
+      ).toEqual([{ user_id: null, kind: 'grade' }]);
+    });
+
+    it('a regular user who signs out is not deleted', async () => {
+      const passwordHash = await new PasswordHasher({ logN: 10 }).hash(
+        'correct horse',
+      );
+      const [row] = await dataSource.query<{ id: number }[]>(
+        "INSERT INTO users (email, password_hash) VALUES ('me@example.com', $1) RETURNING id",
+        [passwordHash],
+      );
+      const signIn = await server()
+        .post('/auth/sign-in')
+        .send({ email: 'me@example.com', password: 'correct horse' })
+        .expect(200);
+
+      await server()
+        .post('/auth/sign-out')
+        .set('Cookie', sessionCookie(signIn))
+        .expect(204);
+
+      expect(
+        await dataSource.query('SELECT id FROM users WHERE id = $1', [row.id]),
+      ).toHaveLength(1);
+    });
+
+    it('deleteDemoUser ignores a regular user even when called directly', async () => {
+      const [row] = await dataSource.query<{ id: number }[]>(
+        "INSERT INTO users (email, password_hash) VALUES ('me@example.com', 'x') RETURNING id",
+      );
+
+      await app.get(DemoService).deleteDemoUser(row.id);
+
+      expect(
+        await dataSource.query('SELECT id FROM users WHERE id = $1', [row.id]),
+      ).toHaveLength(1);
     });
   });
 });
