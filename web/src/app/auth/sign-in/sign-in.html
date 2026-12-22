@@ -37,10 +37,12 @@
 
 <section class="demo" aria-labelledby="demo-title">
   <h2 id="demo-title">沒有帳號？直接試用</h2>
-  <p class="hint">
-    會建一個有範例單字的試用帳號，2 小時後或登出時，帳號和資料都會刪除。 AI 補字、AI 批改各可以用 5
-    次；所有試用者 24 小時內加起來最多 100 次。
-  </p>
+  <ul class="hint">
+    <li>會建一個有範例單字的試用帳號，不用註冊</li>
+    <li>2 小時後或登出時，帳號和資料都會刪除</li>
+    <li>AI 補字、AI 批改各可以用 5 次</li>
+    <li>所有試用者 24 小時內加起來最多用 100 次 AI</li>
+  </ul>
 
   @if (demoStatus.hasValue()) {
     <p class="count">目前 {{ demoStatus.value().active }}／{{ demoStatus.value().max }} 人在試用</p>

@@ -42,6 +42,8 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./words/word-detail/word-detail').then((m) => m.WordDetailPage),
         title: '查看單字',
+        // 看的是某一個字，切換語言不會換頁，所以這一頁也不顯示語言切換
+        data: { lockLanguage: true },
       },
       {
         path: 'cards',

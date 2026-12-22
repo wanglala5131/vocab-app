@@ -34,8 +34,13 @@ form {
     font: var(--mat-sys-title-medium);
   }
 
-  p {
+  p,
+  ul {
     margin: 0;
+  }
+
+  ul {
+    padding-left: 20px;
   }
 
   .hint,

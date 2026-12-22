@@ -17,29 +17,36 @@ app-word-search {
   color: var(--mat-sys-on-surface-variant);
 }
 
-[matListItemTitle] .tag {
-  margin-left: 8px;
+// 每一列比 Material 預設高一點。Material 的列表項目是固定高度，加 padding 撐不開，要改它的高度變數
+mat-nav-list {
+  --mat-list-list-item-one-line-container-height: 54px;
+  --mat-list-list-item-two-line-container-height: 70px;
+  --mat-list-list-item-three-line-container-height: 94px;
 }
 
-// 每個字之間一條細線，單字本身大一點
+// 每個字之間一條細線
 a[mat-list-item] {
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
 
-[matListItemTitle] {
+// 單字、類型標籤、相似度排成一列，垂直置中（標籤字比較小，照基線排會往下掉）
+// 前面加 a[mat-list-item]：有讀音的兩行項目，Material 會用 display: block 蓋掉只寫 [matListItemTitle] 的設定
+a[mat-list-item] [matListItemTitle] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 1.2rem;
 }
 
-// 讀音（假名／音標）用主色，跟單字分開
-// 跟單字之間留一點距離
-[matListItemLine] {
+// 讀音（假名／音標）用主色，往上貼近單字
+// 前面加 a[mat-list-item]：理由跟上面的標題一樣，要贏過 Material 兩行項目的設定
+a[mat-list-item] [matListItemLine] {
   color: var(--mat-sys-primary);
-  margin-top: 0;
+  margin-top: -4px;
 }
 
 // 相似度：小字，放在單字後面
 .similarity {
-  margin-left: 8px;
   font-size: 0.85rem;
   color: var(--mat-sys-on-surface-variant);
 }
@@ -47,4 +54,9 @@ a[mat-list-item] {
 // 對到的那個意思：灰色小字，不跟讀音搶
 [matListItemLine].matched {
   color: var(--mat-sys-on-surface-variant);
+}
+
+// 類型標籤固定行高：一行和兩行的項目，Material 給標題的行高不一樣（兩行的是 normal），標籤會跟著變高變矮
+a[mat-list-item] [matListItemTitle] .tag {
+  line-height: 1.5;
 }
