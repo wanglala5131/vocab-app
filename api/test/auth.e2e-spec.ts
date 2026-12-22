@@ -359,4 +359,64 @@ describe('auth (e2e)', () => {
       await server().post('/auth/sign-out').expect(401);
     });
   });
+
+  describe('demo users (5)', () => {
+    const server = () => request(app.getHttpServer());
+
+    /** 先用密碼登入拿 cookie，再把 demo_expires_at 改成指定的時間 */
+    async function signInAsDemo(expiresAt: Date) {
+      const id = await createUser('demo@example.com');
+      const res = await server()
+        .post('/auth/sign-in')
+        .send({ email: 'demo@example.com', password: 'correct horse' })
+        .expect(200);
+      await dataSource.query(
+        'UPDATE users SET demo_expires_at = $1 WHERE id = $2',
+        [expiresAt, id],
+      );
+      return sessionCookie(res);
+    }
+
+    it('a regular user has demoExpiresAt null', async () => {
+      await createUser('me@example.com');
+      const res = await server()
+        .post('/auth/sign-in')
+        .send({ email: 'me@example.com', password: 'correct horse' })
+        .expect(200);
+      const me = await server()
+        .get('/auth/me')
+        .set('Cookie', sessionCookie(res))
+        .expect(200);
+      expect(me.body.demoExpiresAt).toBeNull();
+    });
+
+    it('a demo user before its expiry is signed in and sees demoExpiresAt', async () => {
+      const expiresAt = new Date(Date.now() + 3_600_000);
+      const cookie = await signInAsDemo(expiresAt);
+      const me = await server()
+        .get('/auth/me')
+        .set('Cookie', cookie)
+        .expect(200);
+      expect(me.body.demoExpiresAt).toBe(expiresAt.toISOString());
+    });
+
+    it('a demo user past its expiry gets 401 everywhere, even with a live session', async () => {
+      const cookie = await signInAsDemo(new Date(Date.now() - 1000));
+      await server().get('/auth/me').set('Cookie', cookie).expect(401);
+      await server().get('/words').set('Cookie', cookie).expect(401);
+    });
+
+    it('a demo user (no password) cannot sign in with a password', async () => {
+      await dataSource.query(
+        "INSERT INTO users (email, demo_expires_at) VALUES ('demo-x@demo.invalid', now() + interval '1 hour')",
+      );
+      for (const password of ['', 'anything at all']) {
+        const res = await server()
+          .post('/auth/sign-in')
+          .send({ email: 'demo-x@demo.invalid', password });
+        expect([400, 401]).toContain(res.status);
+        expect(res.headers['set-cookie']).toBeUndefined();
+      }
+    });
+  });
 });

@@ -20,7 +20,12 @@ export class UsersService {
   async create(email: string, passwordHash: string): Promise<User> {
     try {
       const user = await this.userRepository.save({ email, passwordHash });
-      return { id: user.id, email: user.email, createdAt: user.createdAt };
+      return {
+        id: user.id,
+        email: user.email,
+        createdAt: user.createdAt,
+        demoExpiresAt: null,
+      };
     } catch (error) {
       if (isUniqueViolation(error))
         throw new ConflictException('Email already registered');
@@ -39,7 +44,12 @@ export class UsersService {
 
     return data
       ? {
-          user: { id: data.id, email: data.email, createdAt: data.createdAt },
+          user: {
+            id: data.id,
+            email: data.email,
+            createdAt: data.createdAt,
+            demoExpiresAt: data.demoExpiresAt,
+          },
           passwordHash: data.passwordHash ?? '',
         }
       : null;

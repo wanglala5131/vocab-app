@@ -16,6 +16,11 @@ export class SessionAuth extends SessionCookieProvider<User> {
   }
 
   validate(session: SessionRecord): User | null {
-    return session.extra?.user ?? null;
+    const user = session.extra?.user;
+    if (user?.demoExpiresAt && user?.demoExpiresAt < new Date()) {
+      return null;
+    }
+
+    return user ?? null;
   }
 }

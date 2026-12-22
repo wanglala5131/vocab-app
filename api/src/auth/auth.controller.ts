@@ -16,13 +16,16 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
+import { DemoService } from '../demo/demo.service.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto, SignInDto } from './dto/credentials.dto.js';
@@ -35,6 +38,7 @@ export class AuthController {
     private readonly passwordHasher: PasswordHasher,
     private readonly signInService: SignInService,
     private readonly configService: ConfigService,
+    private readonly demoService: DemoService,
   ) {}
 
   /** 註冊並直接登入。ALLOW_SIGN_UP 不是 'true' 時回 403 */
@@ -70,6 +74,18 @@ export class AuthController {
     }
     await this.signInService.signIn(String(found.user.id));
     return found.user;
+  }
+
+  /** 直接試用：建一個 2 小時後過期的 demo user，複製範例資料，並直接登入 */
+  @Public()
+  @Post('demo')
+  @ApiCreatedResponse({ description: '已建立 demo user 並登入，回傳使用者' })
+  @ApiForbiddenResponse({ description: '沒有設定範本帳號，目前不開放試用' })
+  @ApiTooManyRequestsResponse({ description: '試用人數已滿' })
+  async createDemo(): Promise<User> {
+    const user = await this.demoService.createDemoUser();
+    await this.signInService.signIn(String(user.id));
+    return user;
   }
 
   /** 登出：刪掉這個瀏覽器的 session */
