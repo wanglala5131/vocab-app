@@ -10,19 +10,6 @@ CREATE TABLE words (
   conjugation VARCHAR(255),
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   UNIQUE(user_id,word,language)
 );
-
-
--- INSERT INTO words(word, language,user_id,reading,pitch_accent,jlpt_level,notes) VALUES
---   ('水', 'ja',5,'みず',0,'N5','water') ;
-
---   DELETE FROM users WHERE id=4;
-
--- ALTER TABLE words ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now();
-
--- SELECT * FROM words ORDER BY created_at DESC, id DESC;
-
--- ALTER TABLE words ADD COLUMN type VARCHAR(255) NOT NULL CHECK (type IN ('word','phrase','grammar')) DEFAULT 'word';
