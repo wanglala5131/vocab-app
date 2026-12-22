@@ -231,4 +231,34 @@ describe('demo AI limits (e2e)', () => {
     }
     expect(await usages()).toHaveLength(DEMO_AI_LIMIT_TOTAL);
   });
+
+  describe('GET /auth/me shows the AI usage', () => {
+    it('a demo user starts at 0 of each, and the count goes up after each use', async () => {
+      const { agent, id } = await startDemo();
+      const limit = DEMO_AI_LIMIT_PER_USER;
+
+      const before = await agent.get('/auth/me').expect(200);
+      expect(before.body.aiUsage).toEqual({
+        fill: { used: 0, limit },
+        grade: { used: 0, limit },
+      });
+
+      await fill(agent).expect(200);
+      await fill(agent).expect(200);
+      await review(agent, await createPractice(id)).expect(200);
+
+      const after = await agent.get('/auth/me').expect(200);
+      expect(after.body.aiUsage).toEqual({
+        fill: { used: 2, limit },
+        grade: { used: 1, limit },
+      });
+    });
+
+    it('a regular user has aiUsage null', async () => {
+      const agent = await signInAs(app, TEST_USER_ID);
+      const me = await agent.get('/auth/me').expect(200);
+      expect(me.body.aiUsage).toBeNull();
+      expect(me.body.id).toBe(TEST_USER_ID);
+    });
+  });
 });

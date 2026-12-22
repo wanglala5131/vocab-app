@@ -20,6 +20,7 @@ import {
 import { User } from '../users/user.entity.js';
 import { Example, Link, Meaning, Word } from '../words/entities/word.entity.js';
 import { DemoAiUsage, type DemoAiUsageKind } from './demo-ai-usage.entity.js';
+import { DemoAiUsageDto } from './dto/demo-ai-usage.dto.js';
 import { DemoStatusDto } from './dto/demo-status.dto.js';
 
 /** demo user 建立後多久過期 */
@@ -107,6 +108,17 @@ export class DemoService {
       max: MAX_DEMO_USERS,
       nextSlotAt: earliest?.demoExpiresAt ?? null,
     };
+  }
+
+  /** 這個 demo user 的 AI 補字、AI 批改各用了幾次 */
+  async getAiUsage(userId: number): Promise<DemoAiUsageDto> {
+    const count = async (kind: DemoAiUsageKind) => ({
+      used: await this.dataSource.manager.count(DemoAiUsage, {
+        where: { userId, kind },
+      }),
+      limit: DEMO_AI_LIMIT_PER_USER,
+    });
+    return { fill: await count('fill'), grade: await count('grade') };
   }
 
   /**

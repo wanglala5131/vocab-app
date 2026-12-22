@@ -30,6 +30,7 @@ import { DemoStatusDto } from '../demo/dto/demo-status.dto.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto, SignInDto } from './dto/credentials.dto.js';
+import { MeDto } from './dto/me.dto.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -114,9 +115,18 @@ export class AuthController {
 
   /** 目前登入的使用者 */
   @Get('me')
-  @ApiOkResponse({ description: '目前登入的使用者' })
+  @ApiOkResponse({ type: MeDto, description: '目前登入的使用者' })
   @ApiUnauthorizedResponse({ description: '沒有登入' })
-  me(@CurrentUser() user: User): User {
-    return user;
+  async me(@CurrentUser() user: User): Promise<MeDto> {
+    const aiUsage = user.demoExpiresAt
+      ? await this.demoService.getAiUsage(user.id)
+      : null;
+    return {
+      id: user.id,
+      email: user.email,
+      createdAt: user.createdAt,
+      demoExpiresAt: user.demoExpiresAt,
+      aiUsage,
+    };
   }
 }
