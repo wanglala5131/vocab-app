@@ -17,6 +17,7 @@ import {
   PracticeError,
 } from '../practices/entities/practice.entity.js';
 import { User } from '../users/user.entity.js';
+import { DemoStatusDto } from './dto/demo-status.dto.js';
 import { Example, Link, Meaning, Word } from '../words/entities/word.entity.js';
 
 /** demo user 建立後多久過期 */
@@ -76,6 +77,24 @@ export class DemoService {
     });
 
     return user;
+  }
+
+  /** 目前的試用人數；滿了的話加上最早的到期時間。只查不刪，過期的用時間條件排除 */
+  async getStatus(): Promise<DemoStatusDto> {
+    const live = { demoExpiresAt: MoreThan(new Date()) };
+    const active = await this.dataSource.manager.count(User, { where: live });
+    if (active < MAX_DEMO_USERS) {
+      return { active, max: MAX_DEMO_USERS, nextSlotAt: null };
+    }
+    const earliest = await this.dataSource.manager.findOne(User, {
+      where: live,
+      order: { demoExpiresAt: 'ASC' },
+    });
+    return {
+      active,
+      max: MAX_DEMO_USERS,
+      nextSlotAt: earliest?.demoExpiresAt ?? null,
+    };
   }
 
   /**

@@ -472,4 +472,54 @@ describe('demo users (e2e)', () => {
       ).toHaveLength(1);
     });
   });
+
+  describe('status for the sign-in page', () => {
+    it('no demo users: 0 of the max, no next slot, without signing in', async () => {
+      const res = await server().get('/auth/demo/status').expect(200);
+      expect(res.body).toEqual({
+        active: 0,
+        max: MAX_DEMO_USERS,
+        nextSlotAt: null,
+      });
+    });
+
+    it('counts live demo users only, not expired or regular ones', async () => {
+      await insertDemoUser(minutesFromNow(30));
+      await insertDemoUser(minutesFromNow(90));
+      await insertDemoUser(minutesFromNow(-5));
+
+      const res = await server().get('/auth/demo/status').expect(200);
+      expect(res.body).toEqual({
+        active: 2,
+        max: MAX_DEMO_USERS,
+        nextSlotAt: null,
+      });
+    });
+
+    it('when full, nextSlotAt is the earliest expiry among live demo users', async () => {
+      const earliest = minutesFromNow(7);
+      await insertDemoUser(minutesFromNow(-5)); // 過期的比較早，但不算
+      await insertDemoUser(earliest);
+      for (let i = 1; i < MAX_DEMO_USERS; i++) {
+        await insertDemoUser(minutesFromNow(10 + i));
+      }
+
+      const res = await server().get('/auth/demo/status').expect(200);
+      expect(res.body).toEqual({
+        active: MAX_DEMO_USERS,
+        max: MAX_DEMO_USERS,
+        nextSlotAt: earliest.toISOString(),
+      });
+    });
+
+    it('does not delete expired demo users', async () => {
+      const expired = await insertDemoUser(minutesFromNow(-5));
+
+      await server().get('/auth/demo/status').expect(200);
+
+      expect(
+        await dataSource.query('SELECT id FROM users WHERE id = $1', [expired]),
+      ).toHaveLength(1);
+    });
+  });
 });

@@ -26,6 +26,7 @@ import {
 } from '@nestjs/swagger';
 
 import { DemoService } from '../demo/demo.service.js';
+import { DemoStatusDto } from '../demo/dto/demo-status.dto.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto, SignInDto } from './dto/credentials.dto.js';
@@ -74,6 +75,14 @@ export class AuthController {
     }
     await this.signInService.signIn(String(found.user.id));
     return found.user;
+  }
+
+  /** 登入頁用：目前幾個人在試用，滿了的話最快什麼時候能再試 */
+  @Public()
+  @Get('demo/status')
+  @ApiOkResponse({ type: DemoStatusDto })
+  async demoStatus(): Promise<DemoStatusDto> {
+    return await this.demoService.getStatus();
   }
 
   /** 直接試用：建一個 2 小時後過期的 demo user，複製範例資料，並直接登入 */
