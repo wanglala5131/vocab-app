@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 
+import { DemoService } from '../demo/demo.service.js';
 import { AiFillService } from './ai-fill.service.js';
 import { WordLanguage } from './entities/word.entity.js';
 import { SearchService } from './search.service.js';
@@ -25,6 +26,8 @@ describe('WordsController', () => {
         { provide: WordsService, useValue: wordService },
         { provide: AiFillService, useValue: { fill: vi.fn() } },
         { provide: SearchService, useValue: { search: vi.fn() } },
+        // @DemoAiLimit 的 interceptor 要用到；這裡只測 controller，不測次數限制
+        { provide: DemoService, useValue: {} },
       ],
     }).compile();
 

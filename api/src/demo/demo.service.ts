@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { AuthenticationContext } from '@nestjs/authentication';
 import { ForbiddenException, HttpException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -17,8 +18,9 @@ import {
   PracticeError,
 } from '../practices/entities/practice.entity.js';
 import { User } from '../users/user.entity.js';
-import { DemoStatusDto } from './dto/demo-status.dto.js';
 import { Example, Link, Meaning, Word } from '../words/entities/word.entity.js';
+import { DemoAiUsage, type DemoAiUsageKind } from './demo-ai-usage.entity.js';
+import { DemoStatusDto } from './dto/demo-status.dto.js';
 
 /** demo user 建立後多久過期 */
 export const DEMO_TTL_MS = 2 * 60 * 60 * 1000;
@@ -26,11 +28,21 @@ export const DEMO_TTL_MS = 2 * 60 * 60 * 1000;
 /** 同時最多幾個還沒過期的 demo user */
 export const MAX_DEMO_USERS = 20;
 
+/** 每個 demo user 的 AI 補字、AI 批改各幾次 */
+export const DEMO_AI_LIMIT_PER_USER = 5;
+
+/** 所有 demo user 加起來，往前推 DEMO_AI_WINDOW_MS 內最多幾次 */
+export const DEMO_AI_LIMIT_TOTAL = 100;
+
+/** 算總次數的時間範圍：往前推 24 小時 */
+export const DEMO_AI_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class DemoService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly configService: ConfigService,
+    private readonly authenticationContext: AuthenticationContext,
   ) {}
 
   /**
@@ -95,6 +107,41 @@ export class DemoService {
       max: MAX_DEMO_USERS,
       nextSlotAt: earliest?.demoExpiresAt ?? null,
     };
+  }
+
+  /**
+   * 現在登入的是 demo user 的話，檢查這種 AI 還能不能用，不能就丟 429。
+   * 一般使用者直接跳過
+   */
+  async checkAiQuota(kind: DemoAiUsageKind): Promise<void> {
+    const user = this.authenticationContext.requireUser();
+    if (!user.demoExpiresAt) return;
+    const count = await this.dataSource.manager.count(DemoAiUsage, {
+      where: { userId: user.id, kind },
+    });
+    if (count >= DEMO_AI_LIMIT_PER_USER) {
+      throw new HttpException('This demo user has used up its AI tries', 429);
+    }
+
+    const totalCount = await this.dataSource.manager.count(DemoAiUsage, {
+      where: { createdAt: MoreThan(new Date(Date.now() - DEMO_AI_WINDOW_MS)) },
+    });
+    if (totalCount >= DEMO_AI_LIMIT_TOTAL) {
+      throw new HttpException(
+        'All demo users together have used up the AI tries for the last 24 hours',
+        429,
+      );
+    }
+  }
+
+  /** 現在登入的是 demo user 的話，記一次這種 AI。一般使用者直接跳過 */
+  async recordAiUsage(kind: DemoAiUsageKind): Promise<void> {
+    const user = this.authenticationContext.requireUser();
+    if (!user.demoExpiresAt) return;
+    await this.dataSource.manager.insert(DemoAiUsage, {
+      userId: user.id,
+      kind,
+    });
   }
 
   /**

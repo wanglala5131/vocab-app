@@ -2,12 +2,8 @@ import {
   Column,
   CreateDateColumn,
   Entity,
-  JoinColumn,
-  ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-
-import { User } from '../users/user.entity.js';
 
 export type DemoAiUsageKind = 'fill' | 'grade';
 
@@ -20,10 +16,6 @@ export class DemoAiUsage {
   /** user 被刪掉後是 null，紀錄留著算 24 小時的總次數 */
   @Column({ name: 'user_id', type: 'integer', nullable: true })
   userId: number | null;
-
-  @ManyToOne(() => User, { onDelete: 'SET NULL', nullable: true })
-  @JoinColumn({ name: 'user_id' })
-  user: User | null;
 
   @Column({ type: 'varchar' })
   kind: DemoAiUsageKind;

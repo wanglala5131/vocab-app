@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
+import { DemoAiLimit } from '../demo/demo-ai-limit.decorator.js';
 import { AiReviewService } from './ai-review.service.js';
 import { CreatePracticeDto } from './dto/create-practice.dto.js';
 import { ErrorStatsQueryDto } from './dto/error-stats-query.dto.js';
@@ -41,8 +42,11 @@ export class PracticesController {
    */
   @Post('/practices/:id/ai-review')
   @HttpCode(200)
+  @DemoAiLimit('grade')
   @ApiNotFoundResponse({ description: '找不到這句練習' })
-  @ApiTooManyRequestsResponse({ description: 'AI 額度用完' })
+  @ApiTooManyRequestsResponse({
+    description: 'AI 額度用完，或 demo user 的次數用完',
+  })
   @ApiBadGatewayResponse({ description: 'AI 回答的格式不對' })
   @ApiServiceUnavailableResponse({ description: 'AI 太忙、逾時或連不上' })
   aiReview(@Param('id', ParseIntPipe, IdRangePipe) id: number) {

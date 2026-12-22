@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 
 import { IdRangePipe } from '../common/pipes/id-range.pipe.js';
+import { DemoAiLimit } from '../demo/demo-ai-limit.decorator.js';
 import { AiFillService } from './ai-fill.service.js';
 import { AiFillQueryDto } from './dto/ai-fill-query.dto.js';
 import { AiFillDto } from './dto/ai-fill.dto.js';
@@ -78,7 +79,10 @@ export class WordsController {
    */
   @Post('ai-fill')
   @HttpCode(200)
-  @ApiTooManyRequestsResponse({ description: 'AI 額度用完' })
+  @DemoAiLimit('fill')
+  @ApiTooManyRequestsResponse({
+    description: 'AI 額度用完，或 demo user 的次數用完',
+  })
   @ApiBadGatewayResponse({ description: 'AI 回答的格式不對' })
   @ApiServiceUnavailableResponse({ description: 'AI 太忙、逾時或連不上' })
   aiFill(@Body() body: AiFillDto, @Query() { refetch }: AiFillQueryDto) {

@@ -284,7 +284,8 @@
 - **AI 限制**：demo 跟自己共用 Gemini 額度，要保護的是自己的額度
   - 每個 demo user：AI 補字 5 次、AI 批改 5 次；所有 demo user 加起來 24 小時內 100 次，超過回 429。只限每個 user 擋不住（重按試用就有新的 user）
   - 用意思搜尋、存單字算向量（embedding）不算次數
-  - Gemini 成功回來才記一次，AI 補字用到快取不算。「每天」是往前推 24 小時，不照日曆日
+  - 每次成功都算一次，AI 補字用到快取也算（12/22 改：原本快取不算，但前端顯示剩幾次時會對不起來，按一次不一定少一次；快取是後端的事，使用者不需要知道）。失敗不算。「每天」是往前推 24 小時，不照日曆日
+  - 前端在 AI 補字、AI 批改旁邊顯示剩幾次，用完就停用（查剩幾次的 API）。全部 100 次用完時，錯誤訊息說明是「所有試用者加起來」的次數用完了；登入頁的試用按鈕旁邊寫出限制（每人各 5 次、所有試用者 24 小時共 100 次）
   - 同時按可能多出一點（21 個 user、第 101 次），先不加鎖
 - **資料表**：
   - `users` 加 `demo_expires_at TIMESTAMPTZ`：`NULL` 是一般使用者，有值是 demo user 和它的到期時間。`password_hash` 改成可以 `NULL`（demo user 沒有密碼），`CHECK` 一般使用者一定要有密碼。email 用 `demo-<亂數>@demo.invalid`
@@ -333,6 +334,7 @@
 - 後端：**NestJS**
 - 資料庫：**PostgreSQL**（本機用 Docker 執行）
 - ORM：**TypeORM**（2026-12-06 決定）。比較過 `pg`（自己寫 SQL）、TypeORM、Prisma、Drizzle。理由：傳統 ORM 的觀念（entity、repository、關聯載入）換到別的 ORM 也用得上；Nest 官方有 `@nestjs/typeorm`，文件和教學最多；台灣的 Nest 職缺常見。複雜查詢需要時再自己寫 SQL
+  - entity 的外鍵寫法（2026-12-22 決定）：**指到 `users` 的用 `userId` 欄位**（程式裡拿到的都是 `requireUser().id`，幾乎不需要把 user 查出來；需要 JOIN 時才另外加關聯，例如 `Session` 的 `getSession` 要帶出 user）；**單字、意思、例句、連結、練習、批改錯誤之間用關聯**（常要一起查出來，寫入時包成 `word: { id }`）。比較過全部只用一種：只用關聯的話 `where: { userId }` 都要改成 `where: { user: { id } }`；只用 id 的話不能用 `relations` 一次查出單字、意思、例句；子表全部加 id 欄位功能上不需要，還會讓 API 回應多出欄位
 - 前端：**Angular**（2026-12-11 決定），不開 SSR，build 成靜態檔案。Claude 寫、我審核（我要能講出每一段為什麼這樣寫）。理由：想學 React 以外的新技術；Angular 的 module、decorator、依賴注入跟 NestJS 同一套觀念；台灣的 Angular 職缺多在半導體、製造業、金融的內部系統，常搭 Java／.NET，也常要求全端
 - 前端 UI：**Angular Material**＋少量元件自己的 CSS 排版（2026-12-11 決定）。外觀能用、好看就好；輸入框直接接 Reactive Forms、驗證錯誤顯示現成；支援手機；企業的 Angular 專案常見。比較過只用元件樣式、Tailwind
 - API 文件：**`@nestjs/swagger`**（2026-12-11 決定，第 4 階段一開始加）。前端串接時對照規格，也能直接在網頁上試打 API

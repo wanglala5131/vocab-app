@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { DemoModule } from '../demo/demo.module.js';
 import { MeaningsModule } from '../meanings/meanings.module.js';
 import { AiFillService } from './ai-fill.service.js';
 import { AiFill } from './entities/ai-fill.entity.js';
@@ -22,6 +23,7 @@ import { WordsService } from './words.service.js';
       JaPitchAccent,
     ]),
     MeaningsModule,
+    DemoModule,
   ],
   providers: [WordsService, AiFillService, PitchAccentsService, SearchService],
   controllers: [WordsController],
