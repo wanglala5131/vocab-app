@@ -10,7 +10,12 @@ import {
   type EntityManager,
 } from 'typeorm';
 
+import {
+  Practice,
+  PracticeError,
+} from '../practices/entities/practice.entity.js';
 import { User } from '../users/user.entity.js';
+import { Example, Link, Meaning, Word } from '../words/entities/word.entity.js';
 
 /** demo user 建立後多久過期 */
 export const DEMO_TTL_MS = 2 * 60 * 60 * 1000;
@@ -77,6 +82,101 @@ export class DemoService {
     templateUserId: number,
     demoUserId: number,
   ): Promise<void> {
-    // TODO(5b)
+    const templateWords = await manager.find(Word, {
+      where: { userId: templateUserId },
+    });
+    if (templateWords.length === 0) return;
+    const wordsToInsert = templateWords.map(({ id: _id, ...rest }) => ({
+      ...rest,
+      userId: demoUserId,
+    }));
+    const wordsResult = await manager.insert(Word, wordsToInsert);
+    const wordIdMap = new Map(
+      templateWords.map((word, i) => [word.id, wordsResult.identifiers[i].id]),
+    );
+
+    // embedding 是 select: false，find 只能全部列出來，所以用 addSelect 多帶這一欄
+    const templateMeanings = await manager
+      .createQueryBuilder(Meaning, 'm')
+      .addSelect('m.embedding')
+      .innerJoin('m.word', 'w')
+      .addSelect('w.id')
+      .where('w.userId = :id', { id: templateUserId })
+      .getMany();
+    const meaningIdMap = new Map<number, number>();
+    if (templateMeanings.length > 0) {
+      const meaningsToInsert = templateMeanings.map(
+        ({ id: _id, word, ...rest }) => ({
+          ...rest,
+          word: { id: wordIdMap.get(word.id) },
+        }),
+      );
+      const meaningsResult = await manager.insert(Meaning, meaningsToInsert);
+      templateMeanings.forEach((meaning, i) =>
+        meaningIdMap.set(meaning.id, meaningsResult.identifiers[i].id),
+      );
+    }
+
+    const templateLinks = await manager.find(Link, {
+      where: { word: { userId: templateUserId } },
+      relations: { word: true },
+    });
+    if (templateLinks.length > 0) {
+      await manager.insert(
+        Link,
+        templateLinks.map(({ id: _id, word, ...rest }) => ({
+          ...rest,
+          word: { id: wordIdMap.get(word.id) },
+        })),
+      );
+    }
+
+    const templateExamples = await manager.find(Example, {
+      where: { meaning: { word: { userId: templateUserId } } },
+      relations: { meaning: true },
+    });
+    if (templateExamples.length > 0) {
+      await manager.insert(
+        Example,
+        templateExamples.map(({ id: _id, meaning, ...rest }) => ({
+          ...rest,
+          meaning: { id: meaningIdMap.get(meaning.id) },
+        })),
+      );
+    }
+
+    const templatePractices = await manager.find(Practice, {
+      where: { word: { userId: templateUserId } },
+      relations: { word: true, meaning: true },
+    });
+    const practiceIdMap = new Map<number, number>();
+    if (templatePractices.length > 0) {
+      const practicesResult = await manager.insert(
+        Practice,
+        templatePractices.map(({ id: _id, word, meaning, ...rest }) => ({
+          ...rest,
+          word: { id: wordIdMap.get(word.id) },
+          // 沒指定意思的練習，複製後也不指定
+          meaning: meaning ? { id: meaningIdMap.get(meaning.id) } : null,
+        })),
+      );
+      templatePractices.forEach((practice, i) =>
+        practiceIdMap.set(practice.id, practicesResult.identifiers[i].id),
+      );
+    }
+
+    const templateErrors = await manager.find(PracticeError, {
+      where: { practice: { word: { userId: templateUserId } } },
+      relations: { practice: true },
+    });
+    if (templateErrors.length > 0) {
+      await manager.insert(
+        PracticeError,
+        templateErrors.map(({ id: _id, practice, ...rest }) => ({
+          ...rest,
+          practice: { id: practiceIdMap.get(practice.id) },
+        })),
+      );
+    }
   }
 }

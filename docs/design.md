@@ -470,4 +470,5 @@ API 跟著功能放在各自的階段。這裡只列**大概需要哪些**，路
 - [ ] 單字卡、每日造句練習依標籤或類型篩選
 - [ ] 日文維基詞典帶入日文解釋
 - [ ] **練 `ROW_NUMBER()`（視窗函式）**（2026-12-21，第 8 階段時提到）：第 11 階段「每個語言各挑最久沒練習的 N 個字」（每組取前 N 名，`DISTINCT ON` 做不到）、第 12 階段「每個字最近一次的複習紀錄」（`DISTINCT ON` 和 `ROW_NUMBER()` 兩種寫法比較）。到那個階段時提醒
+- [ ] **子表 entity 加外鍵 id 欄位**（2026-12-22，第 9 階段 5b 時提到）：`Meaning`、`Example`、`Link`、`Practice`、`PracticeError` 只有關聯物件，沒有 `wordId`、`meaningId` 這種欄位，跟 `Session`（同時有 `userId` 和 `user`）不一致；讀外鍵要 JOIN，寫要包成 `word: { id }`。第 9 階段做完後一起加，注意 API 回應會多出這些欄位，前端和 e2e 用 `toEqual` 的地方要調整；`DemoService.copyTemplate` 可以順便改成直接用 id
 - [ ] **AI 補字的 eval**（2026-12-18 討論，先暫緩）：用真的 Gemini 問一組代表性的字（四類日文動詞、名詞、文法、英文），只檢查規則（例如日文動詞第一行是 `第X類動詞（…）`、文法的 `conjugation` 是 null），不比對文字。在 `clearUnusedFields` 之前檢查，才知道 AI 有沒有遵守指示。只在改了指示、格式或模型時手動跑（`yarn eval:ai-fill`），不放進一般測試。跑一次約 8 次請求、粗估 1–2 萬 token；要一個一個問，避免撞到每分鐘的上限。分工：架子 Claude 寫，規則自己寫
