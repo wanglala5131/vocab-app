@@ -91,6 +91,12 @@ describe('SignInPage', () => {
     expect(router.url).toBe('/');
   });
 
+  it('says to wait on 429', async () => {
+    signIn.mockRejectedValue(new HttpErrorResponse({ status: 429 }));
+    await fillAndSubmit('me@example.com', 'wrong-password');
+    expect(fixture.nativeElement.textContent).toContain('嘗試登入太多次');
+  });
+
   it('shows a different message when the server cannot be reached', async () => {
     signIn.mockRejectedValue(new HttpErrorResponse({ status: 0 }));
     await fillAndSubmit('me@example.com', 'secret-password');

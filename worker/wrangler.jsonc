@@ -21,6 +21,15 @@
     "DEMO_TEMPLATE_EMAIL": "demo-template@example.com"
   },
 
+  // 同一個 IP 每 60 秒最多 10 次 POST /api/auth/*（每個機房各自算，不是很精確）
+  "ratelimits": [
+    {
+      "name": "AUTH_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
+
   // NestJS（api/Dockerfile）跑在 Container 裡，掛在 Durable Object 底下
   "containers": [
     {

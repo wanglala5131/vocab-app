@@ -9,6 +9,7 @@ import { google } from '@ai-sdk/google';
 
 import { AuthModule } from './auth/auth.module.js';
 import { Session } from './auth/session.entity.js';
+import { SignInFailure } from './auth/sign-in-failure.entity.js';
 import { DemoAiUsage } from './demo/demo-ai-usage.entity.js';
 import { ExamplesModule } from './examples/examples.module.js';
 import { HealthController } from './health.controller.js';
@@ -49,6 +50,7 @@ import { WordsModule } from './words/words.module.js';
           JaPitchAccent,
           User,
           Session,
+          SignInFailure,
           DemoAiUsage,
         ],
         synchronize: false,

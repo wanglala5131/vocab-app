@@ -62,6 +62,7 @@ describe('auth (e2e)', () => {
     dataSource = moduleFixture.get(DataSource);
     passwordHasher = moduleFixture.get(PasswordHasher);
     await dataSource.query('DELETE FROM sessions');
+    await dataSource.query('DELETE FROM sign_in_failures');
     // user 5 是現有的測試使用者（單字都屬於它），其他的每次清掉
     await userRepository.delete({ id: Not(TEST_USER_ID) });
   });
@@ -357,6 +358,75 @@ describe('auth (e2e)', () => {
 
     it('sign out: 401 without a session cookie', async () => {
       await server().post('/auth/sign-out').expect(401);
+    });
+  });
+
+  describe('sign-in failure limit', () => {
+    const EMAIL = 'limit@example.com';
+    const PASSWORD = 'correct horse';
+
+    const signIn = (email: string, password: string) =>
+      request(app.getHttpServer())
+        .post('/auth/sign-in')
+        .send({ email, password });
+
+    const addFailures = (email: string, count: number, minutesAgo = 1) =>
+      dataSource.query(
+        `INSERT INTO sign_in_failures (email, created_at)
+         SELECT $1, now() - make_interval(mins => $3)
+         FROM generate_series(1, $2)`,
+        [email, count, minutesAgo],
+      );
+
+    const countFailures = async (email: string) =>
+      (
+        await dataSource.query<{ email: string }[]>(
+          'SELECT email FROM sign_in_failures WHERE email = $1',
+          [email],
+        )
+      ).length;
+
+    beforeEach(async () => {
+      await createUser(EMAIL, PASSWORD);
+    });
+
+    it('the 10th wrong password still gets 401, then even the right one gets 429', async () => {
+      await addFailures(EMAIL, 9);
+      await signIn(EMAIL, 'wrong password').expect(401);
+      const res = await signIn(EMAIL, PASSWORD).expect(429);
+      expect(res.headers['set-cookie']).toBeUndefined();
+      // 被擋的嘗試不再記，時間到了就能再登入
+      expect(await countFailures(EMAIL)).toBe(10);
+    });
+
+    it('an unknown email is limited the same way', async () => {
+      await addFailures('nobody@example.com', 9);
+      await signIn('nobody@example.com', PASSWORD).expect(401);
+      await signIn('nobody@example.com', PASSWORD).expect(429);
+    });
+
+    it('typing the email in another case counts as the same email', async () => {
+      await addFailures(EMAIL, 10);
+      await signIn(' LIMIT@Example.com ', PASSWORD).expect(429);
+    });
+
+    it('other emails are not affected', async () => {
+      await addFailures('other@example.com', 10);
+      await signIn(EMAIL, PASSWORD).expect(200);
+    });
+
+    it('failures older than 15 minutes do not count, and are deleted on the next failure', async () => {
+      await addFailures(EMAIL, 10, 16);
+      await signIn(EMAIL, 'wrong password').expect(401);
+      expect(await countFailures(EMAIL)).toBe(1);
+    });
+
+    it('signing in clears the failures of that email only', async () => {
+      await addFailures(EMAIL, 9);
+      await addFailures('other@example.com', 3);
+      await signIn(EMAIL, PASSWORD).expect(200);
+      expect(await countFailures(EMAIL)).toBe(0);
+      expect(await countFailures('other@example.com')).toBe(3);
     });
   });
 

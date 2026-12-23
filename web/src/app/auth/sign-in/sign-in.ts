@@ -89,6 +89,9 @@ function messageFor(error: unknown): string {
   if (status === 401) {
     return '信箱或密碼錯誤';
   }
+  if (status === 429) {
+    return '嘗試登入太多次，請稍後再試（最多等 15 分鐘）';
+  }
   if (status === 0) {
     return '連不上伺服器，請稍後再試';
   }

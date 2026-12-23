@@ -117,6 +117,19 @@ export class ApiContainer extends DurableObject<Env & Secrets> {
 export default {
   // 只有 /api/* 會進來，其他路徑直接回前端的檔案（見 wrangler.jsonc 的 assets）
   async fetch(request, env) {
+    // 同一個 IP 太常登入、註冊、試用就擋掉，不叫醒 Container
+    // 轉小寫：NestJS 的路徑不分大小寫，/api/auth/Sign-In 也會到同一個 API
+    const path = new URL(request.url).pathname.toLowerCase();
+    if (request.method === 'POST' && path.startsWith('/api/auth/')) {
+      const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+      const { success } = await env.AUTH_RATE_LIMITER.limit({ key: ip });
+      if (!success) {
+        return Response.json(
+          { statusCode: 429, message: 'Too many requests, try again later' },
+          { status: 429 },
+        );
+      }
+    }
     // 只有一個後端，永遠交給叫 "main" 的那個 Durable Object
     return env.API.getByName('main').fetch(request);
   },

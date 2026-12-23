@@ -31,6 +31,7 @@ import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { RegisterDto, SignInDto } from './dto/credentials.dto.js';
 import { MeDto } from './dto/me.dto.js';
+import { SignInLimitService } from './sign-in-limit.service.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -41,6 +42,7 @@ export class AuthController {
     private readonly signInService: SignInService,
     private readonly configService: ConfigService,
     private readonly demoService: DemoService,
+    private readonly signInLimitService: SignInLimitService,
   ) {}
 
   /** 註冊並直接登入。ALLOW_SIGN_UP 不是 'true' 時回 403 */
@@ -65,15 +67,20 @@ export class AuthController {
   @HttpCode(200)
   @ApiOkResponse({ description: '登入成功，回傳使用者' })
   @ApiUnauthorizedResponse({ description: '信箱或密碼錯誤' })
+  @ApiTooManyRequestsResponse({ description: '這個 email 失敗太多次' })
   async signIn(@Body() dto: SignInDto): Promise<User> {
+    // 要在檢查密碼之前：被擋的人不能繼續試，也不用花時間算雜湊
+    await this.signInLimitService.check(dto.email);
     const found = await this.usersService.findCredentials(dto.email);
     const valid = await this.passwordHasher.verify(
       dto.password,
       found?.passwordHash,
     );
     if (!found || !valid) {
+      await this.signInLimitService.recordFailure(dto.email);
       throw new UnauthorizedException('Invalid email or password');
     }
+    await this.signInLimitService.clear(dto.email);
     await this.signInService.signIn(String(found.user.id));
     return found.user;
   }
