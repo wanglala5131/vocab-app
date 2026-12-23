@@ -5,6 +5,12 @@
   "compatibility_date": "2026-12-23",
   "observability": { "enabled": true },
 
+  // 網站的網址。部署時 Cloudflare 會自動建 DNS 紀錄和 HTTPS 憑證
+  "routes": [{ "pattern": "vocab.koucha.dev", "custom_domain": true }],
+  // 關掉 workers.dev 的網址（裡面有個人信箱的帳號名稱）
+  "workers_dev": false,
+  "preview_urls": false,
+
   // 前端（部署前要先在 web/ 執行 yarn build）
   "assets": {
     "directory": "../web/dist/web/browser",
