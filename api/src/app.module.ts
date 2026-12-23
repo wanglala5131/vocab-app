@@ -7,12 +7,11 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { google } from '@ai-sdk/google';
 
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { Session } from './auth/session.entity.js';
 import { DemoAiUsage } from './demo/demo-ai-usage.entity.js';
 import { ExamplesModule } from './examples/examples.module.js';
+import { HealthController } from './health.controller.js';
 import { LinksModule } from './links/links.module.js';
 import { MeaningsModule } from './meanings/meanings.module.js';
 import {
@@ -107,9 +106,8 @@ import { WordsModule } from './words/words.module.js';
       embeddingDefaults: { timeout: '5s', retry: { attempts: 2 } },
     }),
   ],
-  controllers: [AppController],
+  controllers: [HealthController],
   providers: [
-    AppService,
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({

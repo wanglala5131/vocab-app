@@ -100,7 +100,7 @@ describe('data isolation between users (e2e)', () => {
       .post('/practices')
       .send({ wordId, sentence: 'x' })
       .expect(401);
-    await anonymous.get('/').expect(200);
+    await anonymous.get('/health').expect(200);
   });
 
   describe('words', () => {

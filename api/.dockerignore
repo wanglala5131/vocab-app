@@ -1,0 +1,14 @@
+.claude
+.env*
+.gitattributes
+.oxlintrc.json
+.prettierrc
+AGENTS.md
+test
+node_modules
+vitest.config.e2e.ts
+vitest.config.ts
+tsconfig.build.tsbuildinfo
+README.md
+Dockerfile
+dist
