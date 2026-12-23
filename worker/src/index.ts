@@ -114,6 +114,17 @@ export class ApiContainer extends DurableObject<Env & Secrets> {
   }
 }
 
+/** API 回應的安全 header（前端檔案的在 web/public/_headers） */
+function withSecurityHeaders(response: Response): Response {
+  const secured = new Response(response.body, response);
+  secured.headers.set('strict-transport-security', 'max-age=31536000');
+  secured.headers.set('x-content-type-options', 'nosniff');
+  secured.headers.set('x-robots-tag', 'noindex');
+  // 不用告訴別人後端用什麼框架
+  secured.headers.delete('x-powered-by');
+  return secured;
+}
+
 export default {
   // 只有 /api/* 會進來，其他路徑直接回前端的檔案（見 wrangler.jsonc 的 assets）
   async fetch(request, env) {
@@ -131,6 +142,6 @@ export default {
       }
     }
     // 只有一個後端，永遠交給叫 "main" 的那個 Durable Object
-    return env.API.getByName('main').fetch(request);
+    return withSecurityHeaders(await env.API.getByName('main').fetch(request));
   },
 } satisfies ExportedHandler<Env>;
