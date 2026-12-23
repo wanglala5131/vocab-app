@@ -381,7 +381,7 @@
 | 7 | 重音資料 | 匯入 12 萬筆重音資料，比較有無索引的速度，AI 補字時帶入重音、檢查 AI 給的讀音 | 大量匯入、索引 | |
 | 8 | 搜尋（用意思＋用文字）＋分頁 | 單字轉成 embedding，用 pgvector 找意思相近的字。文字搜尋和分頁也在這裡做（2026-12-20 從第 12 階段提前） | embedding、向量查詢、`ILIKE`、`LIMIT`／`OFFSET` | |
 | 9 | 註冊＋登入 | 多人使用，每個人只看得到自己的資料 | 驗證身分、資料隔離 | |
-| 10 | 正式上線 | 接上 Neon（要開 pgvector），部署到 Cloudflare。先用最簡單的 NestJS 試部署，不行就改用 Containers（原本的「部署小測試」併進來） | 部署、Docker、環境設定 | 📱 **手機也能用** |
+| 10 | 正式上線 | 接上 Neon（要開 pgvector），部署到 Cloudflare Containers（原本的「部署小測試」併進來）。最後加 GitHub Actions 的 CI/CD（2026-12-23 加） | 部署、Docker、環境設定、CI/CD | 📱 **手機也能用** |
 | 11 | 每日出題排程 | 英日各自的設定、排程＋補做、已學會的字不出題 | 排程、race condition、冪等 | |
 | 12 | 單字卡升級＋標籤 | 單字卡升級成間隔重複。標籤（搜尋、分頁第 8 階段做了） | 演算法、多對多 | 🎉 **全部完成** |
 
@@ -449,8 +449,15 @@ API 跟著功能放在各自的階段。這裡只列**大概需要哪些**，路
   - 2026-12-11：第 4 階段**不做 `PUT`**。範圍沒有編輯頁，`PATCH` 已經能改單字；之後做編輯頁、PATCH 不夠用時再照上面的 id 比對做
 - [ ] 類型欄位（單字／片語／文法）、接續方式什麼時候加進 `words` 表？
 - [ ] 單字卡一次抽幾張：第 4 階段寫死，還是那時就做設定？
-- [ ] 部署平台？（會影響排程能不能用）
-  - **暫定：Cloudflare（後端）＋ Neon（資料庫）**。兩個都已經在用了，不用多開帳號
+- [x] 部署平台？（會影響排程能不能用）
+  - **2026-12-23 決定（第 10 階段）**：Cloudflare Containers 跑 NestJS，前面一個 Worker 轉送；資料庫 Neon。細節：
+    - 架構：Worker 收所有請求，`/api/*` 交給 Durable Object `"main"`，它管理底下唯一的 Container（`api/Dockerfile`）；其他路徑之後放前端。比較過直接在 Workers 跑 NestJS（官方不建議、TypeORM 靠裝飾器 metadata）
+    - Container 用 Durable Object 排程（預設排程已淘汰；舊的 `@cloudflare/containers` 套件也已停用，改用 `ctx.container`）。機型 **basic**（1/4 vCPU、1 GiB；lite 的 1/16 vCPU 跑 scrypt 和 NestJS 啟動太慢），**閒置 5 分鐘睡著**（越短越省，但睡著後第一個請求要等幾秒）。叫醒時輪詢 `GET /api/health` 等 NestJS 準備好。`enableInternet: true` 才連得到 Neon、Gemini
+    - Neon：新專案，新加坡（沒有東京）、PostgreSQL 17（跟本機一樣；本機 `pg_dump` 不能匯出較新的版本）、直接連線不用 pooler（NestJS 有 TypeORM 的連線池）、SSL 由 `DATABASE_SSL` 打開。Hyperdrive 是給 Workers 用的，Container 直接連
+    - 設定：不是機密的放 `worker/wrangler.jsonc` 的 `vars`（`ALLOW_SIGN_UP` 等），機密用 `wrangler secret put`。正式環境和開發共用同一把 Gemini key（用量小；要分開時換 key 就好）
+    - 網站不給搜尋引擎收錄、擋爬蟲，但有連結的人可以打開、試用 demo：`robots.txt`、`noindex`、Cloudflare 機器人封鎖。比較過 Cloudflare Access（只有自己能進，demo 就沒人能用）
+    - 一開始從本機 `wrangler deploy`（設定要邊試邊調），網站能用之後改成 **GitHub Actions 的 CI/CD**：push 到 `main` → 測試 → 部署，第 10 階段最後一步
+  - 原本的規劃（2026-11-24 起）：**Cloudflare（後端）＋ Neon（資料庫）**。兩個都已經在用了，不用多開帳號
   - 資料庫：**Neon** 開一個新的專案。免費方案每個專案 1 GB 儲存空間、每月 100 CU-小時，閒置 5 分鐘自動休眠（2026-11-24 查詢）。本機開發還是用 Docker 的 PostgreSQL，兩邊都是 PostgreSQL，SQL 一樣
   - 後端：先試 NestJS 能不能直接跑在 Workers；不行就用 Containers
   - 備案：Render 免費方案（一般 Node.js 環境，但閒置 15 分鐘會休眠，喚醒要約 1 分鐘）。Railway、Fly.io 現在都沒有長期免費方案
