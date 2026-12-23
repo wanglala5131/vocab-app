@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vocab-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-23",
+  "observability": { "enabled": true },
+
+  // 前端（部署前要先在 web/ 執行 yarn build）
+  "assets": {
+    "directory": "../web/dist/web/browser",
+    // 找不到檔案時回 index.html，讓 Angular router 處理網址
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // 傳給 NestJS 的設定（不是機密）。機密用 wrangler secret put 設定，見 src/index.ts 的 Secrets
+  "vars": {
+    "DATABASE_PORT": "5432",
+    "DATABASE_SSL": "true",
+    "ALLOW_SIGN_UP": "false",
+    "DEMO_TEMPLATE_EMAIL": "demo-template@example.com"
+  },
+
+  // NestJS（api/Dockerfile）跑在 Container 裡，掛在 Durable Object 底下
+  "containers": [
+    {
+      "name": "api",
+      "class_name": "ApiContainer",
+      // 由 Durable Object 啟動和管理（機型在 src/index.ts 啟動時指定）
+      "scheduling_policy": "durable_object",
+      // 一個 Durable Object 一個 Container。src/index.ts 只用 "main"，所以只會有一個
+      "images": {
+        "base": { "dockerfile": "../api/Dockerfile" }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "API", "class_name": "ApiContainer" }]
+  },
+  "exports": {
+    "ApiContainer": {
+      "type": "durable-object",
+      "storage": "sqlite",
+      "container": "api"
+    }
+  }
+}
