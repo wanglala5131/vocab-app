@@ -38,6 +38,7 @@ import { WordsModule } from './words/words.module.js';
         username: configService.get('DATABASE_USERNAME'),
         database: configService.get('DATABASE_NAME'),
         password: configService.get('DATABASE_PASSWORD'),
+        ssl: configService.get('DATABASE_SSL') === 'true',
         entities: [
           Word,
           Link,
@@ -56,7 +57,9 @@ import { WordsModule } from './words/words.module.js';
       inject: [ConfigService],
     }),
     ConfigModule.forRoot({
-      envFilePath: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
+      envFilePath: process.env.NODE_ENV
+        ? `.env.${process.env.NODE_ENV}`
+        : '.env',
     }),
     MeaningsModule,
     ExamplesModule,
