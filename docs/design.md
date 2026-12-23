@@ -263,7 +263,7 @@
 - **前端和 API 放在同一個網址底下**：`/` 是 Angular，`/api/...` 轉給 NestJS。同一個來源，cookie 不會被當成第三方 cookie 擋掉、不需要 CORS，`SameSite=Lax` 能擋掉大部分 CSRF
   - 原因：Cloudflare 給的 `*.pages.dev`、`*.workers.dev` 在公共後綴清單（Public Suffix List）裡，前後端分開放會被當成兩個網站，Safari 會擋後端的 cookie
   - 本機用 Angular 開發伺服器的 proxy 把 `/api` 轉到 `localhost:3000`，結構跟正式環境一樣。後端加 `/api` 前綴，Swagger 從 `/api` 移到 `/docs`，拿掉 CORS 設定
-  - 要不要買自己的網域（網址好看、換主機網址不變）第 10 階段再決定，跟登入的設計無關
+  - 網域：`vocab.koucha.dev`（2026-12-23 買 `koucha.dev`，根網域留給作品集），`workers.dev` 網址關閉
 - **註冊和密碼的規則**：
   - 註冊 API 照寫，用環境變數 `ALLOW_SIGN_UP` 控制：開發、測試打開，正式環境關掉，關掉時回 403「目前不開放註冊」
   - email 存之前去掉前後空白、轉小寫（`UNIQUE` 分大小寫，不轉的話同一個信箱能註冊兩次）。重複回 409：會透露信箱註冊過，但正式環境不開放註冊，可以接受
