@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+
+    # 跟 job 一起開的資料庫，健康檢查通過才開始跑 steps
+    services:
+      db:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: vocab_app_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U test -d vocab_app_test"
+          --health-interval 5s
+          --health-retries 10
+
+    env:
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: test
+      DATABASE_NAME: vocab_app_test
+      DATABASE_PASSWORD: test
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: api/yarn.lock
+
+      - run: yarn install --frozen-lockfile
+
+      - name: Create tables
+        env:
+          PGPASSWORD: test
+        run: |
+          psql -h localhost -U test -d vocab_app_test -v ON_ERROR_STOP=1 \
+            -f ../db/users.sql \
+            -f ../db/words.sql \
+            -f ../db/meanings.sql \
+            -f ../db/examples.sql \
+            -f ../db/links.sql \
+            -f ../db/practices.sql \
+            -f ../db/practice_errors.sql \
+            -f ../db/ai_fills.sql \
+            -f ../db/ja_pitch_accents.sql \
+            -f ../db/sessions.sql \
+            -f ../db/demo_ai_usages.sql \
+            -f ../db/sign_in_failures.sql \
+            -f ../db/test_seed.sql
+
+      - run: yarn lint
+      - run: yarn test
+      - run: yarn test:e2e
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: web/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn test --watch=false
+      - run: yarn build
