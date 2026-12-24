@@ -7,6 +7,7 @@ coverage/
 # Secrets (database passwords etc.)
 .env
 .env.*
+!.env.example
 
 # Dictionary data: check the license before committing
 accents.txt
