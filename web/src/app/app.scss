@@ -212,3 +212,44 @@ footer {
   font: var(--mat-sys-body-medium);
   text-align: center;
 }
+
+// 很快就好時不要閃一下：等 0.3 秒才出現。等超過 2 秒再說明伺服器在啟動
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 0;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+  animation: appear 200ms ease 300ms both;
+
+  p {
+    margin: 12px 0 0;
+  }
+
+  .waking {
+    font: var(--mat-sys-body-small);
+    animation: appear 200ms ease 2s both;
+  }
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--mat-sys-outline-variant);
+  border-top-color: var(--mat-sys-primary);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

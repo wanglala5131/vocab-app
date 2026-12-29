@@ -37,6 +37,15 @@ export class App {
   ];
 
   protected readonly auth = inject(AuthService);
+  /**
+   * 第一個頁面還沒出來：等 guard 問後端是誰登入、等頁面的程式下載。
+   * 後端的 Container 睡著時要等好幾秒，沒有提示會像壞掉。之後換頁時舊的頁面還在，不用顯示
+   */
+  protected readonly loadingFirstPage = computed(
+    () =>
+      this.router.currentNavigation() !== null && this.router.lastSuccessfulNavigation() === null,
+  );
+  protected readonly signingOut = signal(false);
   /** 登出失敗（例如連不上後端）時顯示在 toolbar */
   protected readonly signOutFailed = signal(false);
 
@@ -58,10 +67,12 @@ export class App {
 
   protected async signOut(): Promise<void> {
     this.signOutFailed.set(false);
+    this.signingOut.set(true);
     try {
       await this.auth.signOut();
     } catch {
       this.signOutFailed.set(true);
+      this.signingOut.set(false);
     }
   }
 }

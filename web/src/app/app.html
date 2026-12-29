@@ -51,7 +51,9 @@
     @if (signOutFailed()) {
       <span class="sign-out-error" role="alert">登出失敗</span>
     }
-    <button type="button" class="sign-out" (click)="signOut()">登出</button>
+    <button type="button" class="sign-out" [disabled]="signingOut()" (click)="signOut()">
+      {{ signingOut() ? '登出中…' : '登出' }}
+    </button>
   }
 </mat-toolbar>
 
@@ -63,6 +65,17 @@
 }
 
 <main>
+  <!-- 不用 mat-progress-bar：每一頁都會載入，會讓第一次載入變大 -->
+  @if (loadingFirstPage()) {
+    <div class="loading" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>載入中…</p>
+      <!-- 還不知道是誰登入，代表在等後端 -->
+      @if (auth.user() === undefined) {
+        <p class="waking">伺服器一段時間沒人用會休眠，正在啟動，請等幾秒。</p>
+      }
+    </div>
+  }
   <router-outlet />
 </main>
 

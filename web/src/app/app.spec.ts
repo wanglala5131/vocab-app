@@ -2,6 +2,7 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { authGuard } from './auth/auth.guard';
 import { AuthService, User } from './auth/auth';
 import { LanguageStore } from './language';
 
@@ -12,10 +13,12 @@ describe('App', () => {
   // 假的 AuthService：測試直接改 user，signOut 用 vi.fn 看有沒有被叫到
   const user = signal<User | null | undefined>(undefined);
   let signOut: ReturnType<typeof vi.fn<() => Promise<void>>>;
+  let ensureUser: ReturnType<typeof vi.fn<() => Promise<User | null>>>;
 
   beforeEach(async () => {
     user.set(undefined);
     signOut = vi.fn<() => Promise<void>>().mockResolvedValue();
+    ensureUser = vi.fn<() => Promise<User | null>>().mockResolvedValue(null);
     // 語言存在 localStorage，每個測試從預設的日文開始
     localStorage.clear();
     await TestBed.configureTestingModule({
@@ -26,9 +29,14 @@ describe('App', () => {
           { path: 'words', component: EmptyPage },
           { path: 'words/new', component: EmptyPage, data: { lockLanguage: true } },
           { path: 'sources', component: EmptyPage },
+          {
+            path: 'guarded',
+            canActivateChild: [authGuard],
+            children: [{ path: '', component: EmptyPage }],
+          },
           { path: 'sign-in', component: EmptyPage, data: { hideNav: true } },
         ]),
-        { provide: AuthService, useValue: { user, signOut } },
+        { provide: AuthService, useValue: { user, signOut, ensureUser } },
       ],
     }).compileComponents();
   });
@@ -131,6 +139,35 @@ describe('App', () => {
     await fixture.whenStable();
     signOutButton().click();
     expect(signOut).toHaveBeenCalled();
+  });
+
+  it('shows loading while the first page waits for the backend, not on later navigations', async () => {
+    let respond!: (user: User) => void;
+    ensureUser.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const loading = () => fixture.nativeElement.querySelector('.loading');
+
+    const first = router.navigateByUrl('/guarded');
+    await vi.waitFor(() => expect(ensureUser).toHaveBeenCalled());
+    fixture.detectChanges();
+    expect(loading()?.textContent).toContain('載入中');
+    expect(loading()?.textContent).toContain('伺服器');
+
+    respond({ id: 5, email: 'me@example.com' });
+    await first;
+    fixture.detectChanges();
+    expect(loading()).toBeNull();
+
+    await router.navigateByUrl('/words');
+    ensureUser.mockClear();
+    ensureUser.mockReturnValue(new Promise((resolve) => (respond = resolve)));
+    const later = router.navigateByUrl('/guarded');
+    await vi.waitFor(() => expect(ensureUser).toHaveBeenCalled());
+    fixture.detectChanges();
+    expect(loading()).toBeNull();
+    respond({ id: 5, email: 'me@example.com' });
+    await later;
   });
 
   it('shows 登出失敗 when signing out fails', async () => {
