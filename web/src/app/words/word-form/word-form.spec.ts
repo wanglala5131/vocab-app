@@ -70,7 +70,7 @@ describe('WordFormPage', () => {
     });
     req.flush({ id: 7 });
     await fixture.whenStable();
-    expect(navigate).toHaveBeenCalledWith(['/words', 7]);
+    expect(navigate).toHaveBeenCalledWith(['/words', 7], { replaceUrl: false });
   });
 
   it('grammar: does not send reading or pitch accent', () => {
@@ -196,6 +196,136 @@ describe('WordFormPage', () => {
     const before = page['form'].getRawValue();
     page['openAiFill']();
     expect(page['form'].getRawValue()).toEqual(before);
+  });
+
+  describe('editing', () => {
+    const saved = {
+      id: 7,
+      word: '雨',
+      language: 'ja',
+      type: 'word',
+      phonetic: null,
+      reading: 'あめ',
+      pitchAccent: '1',
+      jlptLevel: 'N5',
+      conjugation: null,
+      notes: 'old',
+      isLearned: false,
+      kanjiumAccent: '1',
+      meanings: [
+        {
+          id: 10,
+          partOfSpeech: 'noun',
+          definition: 'rain',
+          translation: '雨',
+          synonyms: null,
+          antonyms: null,
+          collocations: null,
+          isPinned: true,
+          examples: [
+            { id: 100, sentence: '雨が降る。', notes: null },
+            { id: 101, sentence: '雨がやむ。', notes: '停' },
+          ],
+        },
+        {
+          id: 11,
+          partOfSpeech: null,
+          definition: 'rainy weather',
+          translation: null,
+          synonyms: null,
+          antonyms: null,
+          collocations: null,
+          isPinned: false,
+          examples: [],
+        },
+      ],
+      links: [{ id: 5, title: 'jisho', url: 'https://jisho.org' }],
+    };
+
+    async function renderEditing() {
+      // toolbar 選的是英文，編輯時要用單字自己的語言
+      TestBed.inject(LanguageStore).set('en');
+      const fixture = TestBed.createComponent(WordFormPage);
+      fixture.componentRef.setInput('id', '7');
+      TestBed.tick();
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
+      http.expectOne(`${baseUrl}/7`).flush(saved);
+      await fixture.whenStable();
+      return { fixture, page: fixture.componentInstance };
+    }
+
+    it('fills the form, and sends ids for saved items and none for new ones', async () => {
+      const { fixture, page } = await renderEditing();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      expect(fixture.nativeElement.querySelector('h1').textContent).toContain('編輯日文單字');
+
+      page['form'].patchValue({ notes: '' });
+      page['removeExample'](page['meanings'].at(0), 1);
+      page['addExample'](page['meanings'].at(0));
+      page['meanings'].at(0).controls.examples.at(1).patchValue({ sentence: '大雨。' });
+      page['submit']();
+
+      const req = http.expectOne({ method: 'PUT', url: `${baseUrl}/7` });
+      expect(JSON.parse(JSON.stringify(req.request.body))).toEqual({
+        word: '雨',
+        type: 'word',
+        reading: 'あめ',
+        pitchAccent: '1',
+        jlptLevel: 'N5',
+        meanings: [
+          {
+            id: 10,
+            definition: 'rain',
+            partOfSpeech: 'noun',
+            translation: '雨',
+            isPinned: true,
+            examples: [{ id: 100, sentence: '雨が降る。' }, { sentence: '大雨。' }],
+          },
+          { id: 11, definition: 'rainy weather', isPinned: false, examples: [] },
+        ],
+        links: [{ id: 5, title: 'jisho', url: 'https://jisho.org' }],
+      });
+      req.flush({ id: 7 });
+      await fixture.whenStable();
+      expect(navigate).toHaveBeenCalledWith(['/words', 7], { replaceUrl: true });
+    });
+
+    it('asks before saving when a saved meaning was removed', async () => {
+      const { page } = await renderEditing();
+      const open = vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(undefined) } as MatDialogRef<unknown>);
+      page['removeMeaning'](1);
+      page['submit']();
+      expect(open).toHaveBeenCalled();
+      http.expectNone({ method: 'PUT', url: `${baseUrl}/7` });
+
+      open.mockReturnValue({ afterClosed: () => of(true) } as MatDialogRef<unknown>);
+      page['submit']();
+      const req = http.expectOne({ method: 'PUT', url: `${baseUrl}/7` });
+      expect(req.request.body.meanings).toHaveLength(1);
+    });
+
+    it('404 when saving: says it was changed elsewhere, and keeps the form', async () => {
+      const { fixture, page } = await renderEditing();
+      page['submit']();
+      http
+        .expectOne({ method: 'PUT', url: `${baseUrl}/7` })
+        .flush(null, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+      expect(fixture.nativeElement.textContent).toContain('在別的地方改過或刪掉了');
+      expect(fixture.nativeElement.querySelector('form')).not.toBeNull();
+    });
+
+    it('word not found: no form', async () => {
+      const fixture = TestBed.createComponent(WordFormPage);
+      fixture.componentRef.setInput('id', '999');
+      TestBed.tick();
+      http.expectOne(`${baseUrl}/999`).flush(null, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+      expect(fixture.nativeElement.textContent).toContain('找不到這個單字');
+      expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    });
   });
 
   it('link URL must start with http(s)', () => {

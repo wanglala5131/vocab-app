@@ -46,6 +46,12 @@ export const routes: Routes = [
         data: { lockLanguage: true },
       },
       {
+        path: 'words/:id/edit',
+        loadComponent: () => import('./words/word-form/word-form').then((m) => m.WordFormPage),
+        title: '編輯單字',
+        data: { lockLanguage: true },
+      },
+      {
         path: 'cards',
         loadComponent: () => import('./cards/flashcards').then((m) => m.FlashcardsPage),
         title: '單字卡',

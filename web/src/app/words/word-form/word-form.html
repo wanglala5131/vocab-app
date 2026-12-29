@@ -1,208 +1,218 @@
-<a mat-button routerLink="/words">
+<a mat-button [routerLink]="editing() && !notFound() ? ['/words', id()] : '/words'">
   <mat-icon>arrow_back</mat-icon>
-  單字列表
+  {{ editing() && !notFound() ? '回到單字' : '單字列表' }}
 </a>
 
-<h1>新增{{ language() === 'ja' ? '日文' : '英文' }}單字</h1>
+<!-- 編輯時要等原本的單字讀出來才顯示表單，不然會看到空的表單 -->
+@if (original.error()) {
+  <p class="error">{{ notFound() ? '找不到這個單字。' : '讀取失敗，請稍後再試。' }}</p>
+  @if (!notFound()) {
+    <button mat-stroked-button type="button" (click)="original.reload()">再試一次</button>
+  }
+} @else if (original.isLoading()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else {
+  <h1>{{ editing() ? '編輯' : '新增' }}{{ language() === 'ja' ? '日文' : '英文' }}單字</h1>
 
-<form [formGroup]="form" (ngSubmit)="submit()">
-  <section class="fields">
-    <mat-form-field class="wide">
-      <mat-label>單字／片語／文法</mat-label>
-      <input matInput formControlName="word" />
-      @if (form.controls.word.hasError('required')) {
-        <mat-error>必填</mat-error>
-      }
-    </mat-form-field>
-
-    <mat-form-field>
-      <mat-label>類型</mat-label>
-      <mat-select formControlName="type">
-        @for (option of typeOptions; track option[0]) {
-          <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+  <form [formGroup]="form" (ngSubmit)="submit()">
+    <section class="fields">
+      <mat-form-field class="wide">
+        <mat-label>單字／片語／文法</mat-label>
+        <input matInput formControlName="word" />
+        @if (form.controls.word.hasError('required')) {
+          <mat-error>必填</mat-error>
         }
-      </mat-select>
-    </mat-form-field>
-
-    <button
-      class="ai-fill"
-      mat-stroked-button
-      type="button"
-      [disabled]="aiFillLeft() === 0"
-      (click)="openAiFill()"
-    >
-      <mat-icon>auto_awesome</mat-icon>
-      AI 補字
-      @if (aiFillLeft() !== null) {
-        （剩 {{ aiFillLeft() }} 次）
-      }
-    </button>
-
-    @if (language() === 'ja') {
-      @if (showPronunciation()) {
-        <mat-form-field>
-          <mat-label>讀音（假名）</mat-label>
-          <input matInput formControlName="reading" />
-        </mat-form-field>
-
-        <mat-form-field>
-          <mat-label>重音</mat-label>
-          <input matInput formControlName="pitchAccent" />
-          <mat-hint>例如 1，有好幾個就寫 0,2</mat-hint>
-        </mat-form-field>
-      }
+      </mat-form-field>
 
       <mat-form-field>
-        <mat-label>JLPT</mat-label>
-        <mat-select formControlName="jlptLevel">
-          <mat-option [value]="null">（不選）</mat-option>
-          @for (level of jlptLevels; track level) {
-            <mat-option [value]="level">{{ level }}</mat-option>
+        <mat-label>類型</mat-label>
+        <mat-select formControlName="type">
+          @for (option of typeOptions; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
           }
         </mat-select>
       </mat-form-field>
-    } @else if (showPronunciation()) {
-      <mat-form-field>
-        <mat-label>音標</mat-label>
-        <input matInput formControlName="phonetic" placeholder="/rʌn/" />
+
+      <button
+        class="ai-fill"
+        mat-stroked-button
+        type="button"
+        [disabled]="aiFillLeft() === 0"
+        (click)="openAiFill()"
+      >
+        <mat-icon>auto_awesome</mat-icon>
+        AI 補字
+        @if (aiFillLeft() !== null) {
+          （剩 {{ aiFillLeft() }} 次）
+        }
+      </button>
+
+      @if (language() === 'ja') {
+        @if (showPronunciation()) {
+          <mat-form-field>
+            <mat-label>讀音（假名）</mat-label>
+            <input matInput formControlName="reading" />
+          </mat-form-field>
+
+          <mat-form-field>
+            <mat-label>重音</mat-label>
+            <input matInput formControlName="pitchAccent" />
+            <mat-hint>例如 1，有好幾個就寫 0,2</mat-hint>
+          </mat-form-field>
+        }
+
+        <mat-form-field>
+          <mat-label>JLPT</mat-label>
+          <mat-select formControlName="jlptLevel">
+            <mat-option [value]="null">（不選）</mat-option>
+            @for (level of jlptLevels; track level) {
+              <mat-option [value]="level">{{ level }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      } @else if (showPronunciation()) {
+        <mat-form-field>
+          <mat-label>音標</mat-label>
+          <input matInput formControlName="phonetic" placeholder="/rʌn/" />
+        </mat-form-field>
+      }
+
+      <mat-form-field class="wide">
+        <mat-label>動詞變化</mat-label>
+        <textarea matInput formControlName="conjugation" rows="2"></textarea>
       </mat-form-field>
-    }
 
-    <mat-form-field class="wide">
-      <mat-label>動詞變化</mat-label>
-      <textarea matInput formControlName="conjugation" rows="2"></textarea>
-    </mat-form-field>
+      <mat-form-field class="wide">
+        <mat-label>筆記</mat-label>
+        <textarea matInput formControlName="notes" rows="3"></textarea>
+      </mat-form-field>
+    </section>
 
-    <mat-form-field class="wide">
-      <mat-label>筆記</mat-label>
-      <textarea matInput formControlName="notes" rows="3"></textarea>
-    </mat-form-field>
-  </section>
+    <section formArrayName="meanings">
+      <h2>意思</h2>
+      @for (meaning of meanings.controls; track meaning; let i = $index) {
+        <mat-card appearance="outlined" [formGroupName]="i">
+          <mat-card-content class="fields">
+            <mat-form-field class="wide">
+              <mat-label>解釋</mat-label>
+              <textarea matInput formControlName="definition" rows="2"></textarea>
+              <mat-error>必填</mat-error>
+            </mat-form-field>
 
-  <section formArrayName="meanings">
-    <h2>意思</h2>
-    @for (meaning of meanings.controls; track meaning; let i = $index) {
-      <mat-card appearance="outlined" [formGroupName]="i">
-        <mat-card-content class="fields">
-          <mat-form-field class="wide">
-            <mat-label>解釋</mat-label>
-            <textarea matInput formControlName="definition" rows="2"></textarea>
+            <mat-form-field>
+              <mat-label>詞性</mat-label>
+              <mat-select formControlName="partOfSpeech">
+                <mat-option [value]="null">（不選）</mat-option>
+                @for (option of partOfSpeechOptions(); track option.value) {
+                  <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>中文翻譯</mat-label>
+              <input matInput formControlName="translation" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>同義詞</mat-label>
+              <input matInput formControlName="synonyms" />
+            </mat-form-field>
+
+            <mat-form-field>
+              <mat-label>反義詞</mat-label>
+              <input matInput formControlName="antonyms" />
+            </mat-form-field>
+
+            <mat-form-field class="wide">
+              <mat-label>常見搭配</mat-label>
+              <input matInput formControlName="collocations" />
+            </mat-form-field>
+
+            <div class="wide">
+              <mat-checkbox formControlName="isPinned">置頂</mat-checkbox>
+              @if (meaning.hasError('pinnedNeedsExample')) {
+                <p class="error">置頂的意思至少要有一句例句。</p>
+              }
+            </div>
+
+            <div class="wide" formArrayName="examples">
+              @for (example of meaning.controls.examples.controls; track example; let j = $index) {
+                <!-- 例句和筆記上下排，左邊一條細線表示是同一句；刪除按鈕在右邊 -->
+                <div class="example" [formGroupName]="j">
+                  <div class="example-fields">
+                    <mat-form-field>
+                      <mat-label>例句 {{ j + 1 }}</mat-label>
+                      <input matInput formControlName="sentence" />
+                      <mat-error>必填</mat-error>
+                    </mat-form-field>
+                    <!-- 筆記是補充用的，做得比例句小、淡 -->
+                    <mat-form-field class="example-notes">
+                      <mat-label>筆記</mat-label>
+                      <input matInput formControlName="notes" />
+                    </mat-form-field>
+                  </div>
+                  <button
+                    mat-icon-button
+                    type="button"
+                    aria-label="刪除例句"
+                    (click)="removeExample(meaning, j)"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                </div>
+              }
+              <button class="add" mat-button type="button" (click)="addExample(meaning)">
+                <mat-icon>add</mat-icon>
+                新增例句
+              </button>
+            </div>
+          </mat-card-content>
+          <mat-card-actions align="end">
+            <button mat-button type="button" (click)="removeMeaning(i)">刪除</button>
+          </mat-card-actions>
+        </mat-card>
+      }
+      <button class="add" mat-stroked-button type="button" (click)="addMeaning()">
+        <mat-icon>add</mat-icon>
+        新增意思
+      </button>
+    </section>
+
+    <section formArrayName="links">
+      <h2>參考連結</h2>
+      @for (link of links.controls; track link; let i = $index) {
+        <div class="link" [formGroupName]="i">
+          <mat-form-field class="grow">
+            <mat-label>標題</mat-label>
+            <input matInput formControlName="title" />
             <mat-error>必填</mat-error>
           </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>詞性</mat-label>
-            <mat-select formControlName="partOfSpeech">
-              <mat-option [value]="null">（不選）</mat-option>
-              @for (option of partOfSpeechOptions(); track option.value) {
-                <mat-option [value]="option.value">{{ option.label }}</mat-option>
-              }
-            </mat-select>
+          <mat-form-field class="grow">
+            <mat-label>網址</mat-label>
+            <input matInput formControlName="url" placeholder="https://" />
+            <mat-error>請填 http:// 或 https:// 開頭的網址</mat-error>
           </mat-form-field>
+          <button mat-icon-button type="button" aria-label="刪除連結" (click)="removeLink(i)">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
+      <button class="add" mat-stroked-button type="button" (click)="addLink()">
+        <mat-icon>add</mat-icon>
+        新增連結
+      </button>
+    </section>
 
-          <mat-form-field>
-            <mat-label>中文翻譯</mat-label>
-            <input matInput formControlName="translation" />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>同義詞</mat-label>
-            <input matInput formControlName="synonyms" />
-          </mat-form-field>
-
-          <mat-form-field>
-            <mat-label>反義詞</mat-label>
-            <input matInput formControlName="antonyms" />
-          </mat-form-field>
-
-          <mat-form-field class="wide">
-            <mat-label>常見搭配</mat-label>
-            <input matInput formControlName="collocations" />
-          </mat-form-field>
-
-          <div class="wide">
-            <mat-checkbox formControlName="isPinned">置頂</mat-checkbox>
-            @if (meaning.hasError('pinnedNeedsExample')) {
-              <p class="error">置頂的意思至少要有一句例句。</p>
-            }
-          </div>
-
-          <div class="wide" formArrayName="examples">
-            @for (example of meaning.controls.examples.controls; track example; let j = $index) {
-              <!-- 例句和筆記上下排，左邊一條細線表示是同一句；刪除按鈕在右邊 -->
-              <div class="example" [formGroupName]="j">
-                <div class="example-fields">
-                  <mat-form-field>
-                    <mat-label>例句 {{ j + 1 }}</mat-label>
-                    <input matInput formControlName="sentence" />
-                    <mat-error>必填</mat-error>
-                  </mat-form-field>
-                  <!-- 筆記是補充用的，做得比例句小、淡 -->
-                  <mat-form-field class="example-notes">
-                    <mat-label>筆記</mat-label>
-                    <input matInput formControlName="notes" />
-                  </mat-form-field>
-                </div>
-                <button
-                  mat-icon-button
-                  type="button"
-                  aria-label="刪除例句"
-                  (click)="removeExample(meaning, j)"
-                >
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-            }
-            <button class="add" mat-button type="button" (click)="addExample(meaning)">
-              <mat-icon>add</mat-icon>
-              新增例句
-            </button>
-          </div>
-        </mat-card-content>
-        <mat-card-actions align="end">
-          <button mat-button type="button" (click)="removeMeaning(i)">刪除</button>
-        </mat-card-actions>
-      </mat-card>
+    @if (errorMessage(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
     }
-    <button class="add" mat-stroked-button type="button" (click)="addMeaning()">
-      <mat-icon>add</mat-icon>
-      新增意思
-    </button>
-  </section>
 
-  <section formArrayName="links">
-    <h2>參考連結</h2>
-    @for (link of links.controls; track link; let i = $index) {
-      <div class="link" [formGroupName]="i">
-        <mat-form-field class="grow">
-          <mat-label>標題</mat-label>
-          <input matInput formControlName="title" />
-          <mat-error>必填</mat-error>
-        </mat-form-field>
-        <mat-form-field class="grow">
-          <mat-label>網址</mat-label>
-          <input matInput formControlName="url" placeholder="https://" />
-          <mat-error>請填 http:// 或 https:// 開頭的網址</mat-error>
-        </mat-form-field>
-        <button mat-icon-button type="button" aria-label="刪除連結" (click)="removeLink(i)">
-          <mat-icon>close</mat-icon>
-        </button>
-      </div>
-    }
-    <button class="add" mat-stroked-button type="button" (click)="addLink()">
-      <mat-icon>add</mat-icon>
-      新增連結
-    </button>
-  </section>
-
-  @if (errorMessage(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
-  }
-
-  <div class="actions">
-    <a mat-button routerLink="/words">取消</a>
-    <button mat-flat-button type="submit" [disabled]="saving()">
-      {{ saving() ? '儲存中…' : '儲存' }}
-    </button>
-  </div>
-</form>
+    <div class="actions">
+      <a mat-button [routerLink]="editing() ? ['/words', id()] : '/words'">取消</a>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ saving() ? '儲存中…' : '儲存' }}
+      </button>
+    </div>
+  </form>
+}

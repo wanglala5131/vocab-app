@@ -41,7 +41,11 @@
         <mat-icon>{{ w.isLearned ? 'undo' : 'check' }}</mat-icon>
         {{ busy() === 'learned' ? '更新中…' : w.isLearned ? '取消已學會' : '標記已學會' }}
       </button>
-      @if (withDelete()) {
+      @if (withEdit()) {
+        <a mat-button [routerLink]="['/words', w.id, 'edit']">
+          <mat-icon>edit</mat-icon>
+          編輯
+        </a>
         <button mat-button type="button" [disabled]="busy()" (click)="delete(w)">
           <mat-icon>delete</mat-icon>
           {{ busy() === 'delete' ? '刪除中…' : '刪除' }}

@@ -12,6 +12,7 @@ import {
   Language,
   Page,
   RandomWord,
+  ReplaceWordRequest,
   SearchMode,
   SearchResult,
   Word,
@@ -100,6 +101,11 @@ export class WordsApi {
 
   createWord(body: CreateWordRequest): Observable<WordDetail> {
     return this.http.post<WordDetail>(this.baseUrl, body);
+  }
+
+  /** 儲存編輯好的整個單字（整份取代） */
+  replaceWord(id: number, body: ReplaceWordRequest): Observable<WordDetail> {
+    return this.http.put<WordDetail>(`${this.baseUrl}/${id}`, body);
   }
 
   /** 標記或取消「已學會」 */

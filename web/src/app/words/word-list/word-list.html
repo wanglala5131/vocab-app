@@ -23,6 +23,10 @@
 <!-- 每一列共用同一個選單，打開時才知道是哪個字（matMenuTriggerData） -->
 <mat-menu #wordMenu="matMenu" xPosition="before">
   <ng-template matMenuContent let-word="word">
+    <a mat-menu-item [routerLink]="['/words', word.id, 'edit']">
+      <mat-icon>edit</mat-icon>
+      編輯
+    </a>
     <button mat-menu-item type="button" (click)="toggleLearned(word)">
       <mat-icon>{{ word.isLearned ? 'undo' : 'check' }}</mat-icon>
       {{ word.isLearned ? '取消已學會' : '標記已學會' }}

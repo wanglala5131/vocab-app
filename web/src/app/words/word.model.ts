@@ -149,6 +149,28 @@ export interface CreateLinkRequest {
   url: string;
 }
 
+/** 編輯時：帶 id 是更新原本的，不帶是新增 */
+type WithId<T> = T & { id?: number };
+
+/**
+ * PUT /words/:id 的 body。整份取代：選填欄位沒送就清空，陣列裡沒列出來的會刪掉。
+ * 語言不能改，送了會回 400
+ */
+export interface ReplaceWordRequest extends Omit<
+  CreateWordRequest,
+  'language' | 'meanings' | 'links'
+> {
+  type: WordType;
+  meanings: ReplaceMeaningRequest[];
+  links: WithId<CreateLinkRequest>[];
+}
+
+export interface ReplaceMeaningRequest extends Omit<CreateMeaningRequest, 'examples'> {
+  id?: number;
+  isPinned: boolean;
+  examples: WithId<CreateExampleRequest>[];
+}
+
 /** 分頁的回應：這一頁的資料＋全部有幾筆（前端用來算總頁數） */
 export interface Page<T> {
   items: T[];

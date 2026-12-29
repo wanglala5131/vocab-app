@@ -5,6 +5,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { RouterLink } from '@angular/router';
 
 import { WordPractices } from '../../practices/word-practices/word-practices';
 import { httpStatusOf } from '../../shared/http-error';
@@ -25,6 +26,7 @@ import { WordsApi } from '../words-api';
     MatCardModule,
     MatIconModule,
     MatProgressBarModule,
+    RouterLink,
     SpeakButton,
     WordPractices,
   ],
@@ -40,8 +42,8 @@ export class WordDetailContent {
   readonly id = input.required<number>();
   /** 顯示「練習過的句子」。單字頁要，單字卡的 modal 不要 */
   readonly withPractices = input(false);
-  /** 顯示「刪除」。單字頁要，單字卡的 modal 不要 */
-  readonly withDelete = input(false);
+  /** 顯示「編輯」「刪除」。單字頁要，單字卡的 modal 不要 */
+  readonly withEdit = input(false);
   /** 刪除成功。要去哪一頁由外面決定 */
   readonly deleted = output<void>();
 
