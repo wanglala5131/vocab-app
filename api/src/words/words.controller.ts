@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -26,6 +27,7 @@ import { AiFillDto } from './dto/ai-fill.dto.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { GetRandomWordsDto } from './dto/get-random-words.dto.js';
 import { GetWordsDto } from './dto/get-words.dto.js';
+import { ReplaceWordDto } from './dto/replace-word.dto.js';
 import { SearchWordsDto } from './dto/search-words.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
 import { SearchService } from './search.service.js';
@@ -121,6 +123,24 @@ export class WordsController {
     @Body() word: UpdateWordDto,
   ) {
     return this.wordsService.updateWord(id, word);
+  }
+  /**
+   * 儲存整個單字（編輯頁用）
+   *
+   * @remarks 整份取代，在同一個交易裡完成。意思、例句、連結帶 id 是更新、不帶是新增、沒列出來的會刪掉
+   */
+  @Put(':id')
+  @ApiNotFoundResponse({
+    description: '找不到這個單字，或裡面的 id 不屬於這個單字',
+  })
+  @ApiConflictResponse({
+    description: '改完會跟同語言的另一個字重複，或詞性不符合單字的語言',
+  })
+  replaceWord(
+    @Param('id', ParseIntPipe, IdRangePipe) id: number,
+    @Body() word: ReplaceWordDto,
+  ) {
+    return this.wordsService.replaceWord(id, word);
   }
   /**
    * 刪除單字

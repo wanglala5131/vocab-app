@@ -6,15 +6,28 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
 import { isUniqueViolation } from '../common/database-errors.js';
+import { diffById } from '../common/diff-by-id.js';
 import { EmbeddingsService } from '../meanings/embeddings.service.js';
 import { MeaningsService } from '../meanings/meanings.service.js';
+import {
+  isPartOfSpeechAllowed,
+  PART_OF_SPEECH_LANGUAGE_MESSAGE,
+} from '../meanings/part-of-speech.js';
 import { CreateWordDto } from './dto/create-word.dto.js';
 import { GetWordsDto } from './dto/get-words.dto.js';
+import { ReplaceExampleDto, ReplaceWordDto } from './dto/replace-word.dto.js';
 import { UpdateWordDto } from './dto/update-word.dto.js';
-import { Link, Word, WordLanguage, WordType } from './entities/word.entity.js';
+import {
+  Example,
+  Link,
+  Meaning,
+  Word,
+  WordLanguage,
+  WordType,
+} from './entities/word.entity.js';
 import { PitchAccentsService } from './pitch-accents.service.js';
 
 @Injectable()
@@ -163,6 +176,126 @@ export class WordsService {
     }
     return await this.getWord(id);
   }
+  /**
+   * 整份取代（編輯頁的「儲存」），見 ReplaceWordDto。
+   * 用 id 比對、不是全部刪掉重建：意思的 id 變了，連到它的造句練習會被 CASCADE 刪掉
+   */
+  async replaceWord(id: number, body: ReplaceWordDto): Promise<Word> {
+    const word = await this.getWord(id);
+    const { links, meanings, ...wordFields } = body;
+
+    for (const { partOfSpeech } of meanings) {
+      if (!isPartOfSpeechAllowed(word.language, partOfSpeech)) {
+        throw new ConflictException(PART_OF_SPEECH_LANGUAGE_MESSAGE);
+      }
+    }
+
+    // 先比對完再開交易：有不屬於這個單字的 id 時（404），什麼都還沒改
+    const linkDiff = diffById(
+      word.links.map((link) => link.id),
+      links,
+    );
+    const meaningDiff = diffById(
+      word.meanings.map((meaning) => meaning.id),
+      meanings,
+    );
+    const meaningUpdates = meaningDiff.toUpdate.map(
+      ({ id: meaningId, examples, ...fields }) => {
+        const current = word.meanings.find((m) => m.id === meaningId)!;
+        return {
+          meaningId,
+          fields,
+          exampleDiff: diffById(
+            current.examples.map((example) => example.id),
+            examples,
+          ),
+          // 轉成向量的文字有變才重算（見 toEmbeddingText）
+          textChanged:
+            wordFields.word !== word.word ||
+            wordFields.reading !== word.reading ||
+            fields.definition !== current.definition ||
+            fields.translation !== current.translation ||
+            fields.synonyms !== current.synonyms,
+        };
+      },
+    );
+    const changedIds = meaningUpdates
+      .filter((update) => update.textChanged)
+      .map((update) => update.meaningId);
+
+    try {
+      const createdIds = await this.dataSource.transaction(async (manager) => {
+        await manager.update(Word, { id, userId: word.userId }, wordFields);
+
+        await this.deleteByIds(manager, Link, linkDiff.toDeleteIds);
+        for (const { id: linkId, ...fields } of linkDiff.toUpdate) {
+          await manager.update(Link, { id: linkId }, fields);
+        }
+        for (const link of linkDiff.toCreate) {
+          await manager.save(Link, { ...link, word: { id } });
+        }
+
+        await this.deleteByIds(manager, Meaning, meaningDiff.toDeleteIds);
+        for (const { meaningId, fields, exampleDiff } of meaningUpdates) {
+          await manager.update(Meaning, { id: meaningId }, fields);
+          await this.deleteByIds(manager, Example, exampleDiff.toDeleteIds);
+          for (const { id: exampleId, ...example } of exampleDiff.toUpdate) {
+            await manager.update(Example, { id: exampleId }, example);
+          }
+          await this.createExamples(manager, meaningId, exampleDiff.toCreate);
+        }
+        await this.embeddingsService.clearEmbeddings(changedIds, manager);
+
+        const newIds: number[] = [];
+        for (const { examples, ...fields } of meaningDiff.toCreate) {
+          const saved = await manager.save(Meaning, {
+            ...fields,
+            word: { id },
+          });
+          // 新的意思底下還沒有例句，帶 id 的一定不屬於它（404）
+          await this.createExamples(
+            manager,
+            saved.id,
+            diffById([], examples).toCreate,
+          );
+          newIds.push(saved.id);
+        }
+        return newIds;
+      });
+      // 交易外才呼叫 Gemini
+      await this.embeddingsService.embedMeanings([
+        ...changedIds,
+        ...createdIds,
+      ]);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('This word already exists');
+      }
+      throw error;
+    }
+    return await this.getWord(id);
+  }
+
+  private async deleteByIds(
+    manager: EntityManager,
+    entity: typeof Link | typeof Meaning | typeof Example,
+    ids: number[],
+  ): Promise<void> {
+    if (ids.length > 0) {
+      await manager.delete(entity, { id: In(ids) });
+    }
+  }
+
+  private async createExamples(
+    manager: EntityManager,
+    meaningId: number,
+    examples: ReplaceExampleDto[],
+  ): Promise<void> {
+    for (const example of examples) {
+      await manager.save(Example, { ...example, meaning: { id: meaningId } });
+    }
+  }
+
   async deleteWord(id: number) {
     await this.getWord(id);
     await this.wordRepository.delete({
