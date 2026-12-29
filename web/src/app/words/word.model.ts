@@ -37,6 +37,8 @@ export interface Word {
   /** JSON 沒有 Date 型別，傳過來是 ISO 字串，例如 2026-12-15T13:00:00.000Z */
   createdAt: string;
   userId: number;
+  /** 已學會：單字卡不會抽到 */
+  isLearned: boolean;
 }
 
 /** GET /words/random 的每一筆：多了意思（置頂的在前面，含例句），單字卡背面用 */

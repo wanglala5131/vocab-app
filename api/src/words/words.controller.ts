@@ -91,7 +91,7 @@ export class WordsController {
   /**
    * 隨機抽單字
    *
-   * @remarks 給單字卡用。從一個語言隨機抽 count 個，抽到哪些字、什麼順序都是隨機的。每個字帶著全部的意思（置頂的排前面）和例句，單字卡背面要用；不含連結
+   * @remarks 給單字卡用。從一個語言隨機抽 count 個，已學會的字不抽，抽到哪些字、什麼順序都是隨機的。每個字帶著全部的意思（置頂的排前面）和例句，單字卡背面要用；不含連結
    */
   @Get('/random')
   getRandomWords(@Query() query: GetRandomWordsDto) {
@@ -125,7 +125,7 @@ export class WordsController {
   /**
    * 刪除單字
    *
-   * @remarks 底下的意思、例句、連結會一起刪掉
+   * @remarks 底下的意思、例句、連結、練習過的句子會一起刪掉
    */
   @Delete(':id')
   @HttpCode(204)

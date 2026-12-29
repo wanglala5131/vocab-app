@@ -9,6 +9,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { OptionalNotNull } from '../../common/decorators/optional-not-null.decorator.js';
 import { CreateMeaningDto } from '../../meanings/dto/create-meaning.dto.js';
 import { PART_OF_SPEECH_LANGUAGE_MESSAGE } from '../../meanings/part-of-speech.js';
 import { PartOfSpeechMatchesLanguage } from '../../meanings/validators/part-of-speech-matches-language.validator.js';
@@ -24,7 +25,7 @@ export class CreateWordDto {
 
   /** 類型：word 單字、phrase 片語、grammar 文法。不帶就是 word */
   @IsEnum(WordType)
-  @IsOptional()
+  @OptionalNotNull()
   type?: WordType;
 
   /** 英文：音標，例如 /rʌn/ */
@@ -59,7 +60,7 @@ export class CreateWordDto {
   @IsArray()
   @ValidateNested()
   @Type(() => CreateLinkDto)
-  @IsOptional()
+  @OptionalNotNull()
   links?: CreateLinkDto[];
 
   /** 每個意思的詞性都要在這個語言的清單裡，否則回 400 */
@@ -69,7 +70,7 @@ export class CreateWordDto {
   @Validate(PartOfSpeechMatchesLanguage, {
     message: PART_OF_SPEECH_LANGUAGE_MESSAGE,
   })
-  @IsOptional()
+  @OptionalNotNull()
   meanings?: CreateMeaningDto[];
 }
 

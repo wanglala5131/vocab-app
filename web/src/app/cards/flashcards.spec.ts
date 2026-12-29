@@ -25,6 +25,7 @@ function makeCard(id: number, word: string): RandomWord {
     notes: null,
     createdAt: '2026-12-16T00:00:00.000Z',
     userId: 1,
+    isLearned: false,
     meanings: [
       {
         id: id * 10,
@@ -128,7 +129,7 @@ describe('FlashcardsPage', () => {
 
   it('no words: stays on setup with a link to add words', async () => {
     const fixture = await startWith([]);
-    expect(text(fixture)).toContain('這個語言還沒有單字');
+    expect(text(fixture)).toContain('這個語言沒有可以抽的單字');
     expect(fixture.nativeElement.querySelector('a[href="/words/new"]')).not.toBeNull();
   });
 
@@ -189,8 +190,8 @@ describe('FlashcardsPage', () => {
       submit(fixture).click();
       http.expectOne(`${randomUrl}?language=ja&count=5&type=grammar`).flush([]);
       await fixture.whenStable();
-      expect(text(fixture)).toContain('選的類型還沒有單字');
-      expect(text(fixture)).not.toContain('這個語言還沒有單字');
+      expect(text(fixture)).toContain('選的類型沒有可以抽的單字');
+      expect(text(fixture)).not.toContain('這個語言沒有可以抽的單字');
     });
   });
 

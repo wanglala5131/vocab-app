@@ -125,7 +125,7 @@
 
     @if (errorMessage(); as message) {
       <p class="error">{{ message }}</p>
-      @if (message.includes('還沒有單字')) {
+      @if (message.includes('沒有可以抽的單字')) {
         <a mat-button routerLink="/words/new">
           <mat-icon>add</mat-icon>
           新增單字

@@ -13,6 +13,13 @@ header h1 {
   color: var(--mat-sys-on-surface-variant);
 }
 
+// 已學會、刪除
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 section {
   margin-top: 24px;
 }

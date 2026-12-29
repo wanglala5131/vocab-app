@@ -3,4 +3,9 @@
   單字列表
 </a>
 
-<app-word-detail-content [id]="wordId()" [withPractices]="true" />
+<app-word-detail-content
+  [id]="wordId()"
+  [withPractices]="true"
+  [withDelete]="true"
+  (deleted)="backToList()"
+/>

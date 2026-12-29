@@ -113,7 +113,11 @@ export class FlashcardsPage {
         // 0 張：留在選張數。全勾時是這個語言完全沒有字，有篩類型時只是那些類型沒有
         this.state.set(words.length > 0 ? 'playing' : 'setup');
         if (words.length === 0) {
-          this.errorMessage.set(types ? '選的類型還沒有單字。' : '這個語言還沒有單字。');
+          this.errorMessage.set(
+            types
+              ? '選的類型沒有可以抽的單字（已學會的不會抽）。'
+              : '這個語言沒有可以抽的單字（已學會的不會抽）。',
+          );
         }
       },
       error: (error: HttpErrorResponse) => {

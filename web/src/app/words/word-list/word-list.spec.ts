@@ -1,7 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { LanguageStore } from '../../language';
@@ -9,8 +11,8 @@ import { Word } from '../word.model';
 import { WordListPage } from './word-list';
 
 const baseUrl = `${environment.apiUrl}/words`;
-const listUrl = (language: string, page = 1, pageSize = 20) =>
-  `${baseUrl}?language=${language}&page=${page}&pageSize=${pageSize}`;
+const listUrl = (language: string, page = 1, pageSize = 20, learned = false) =>
+  `${baseUrl}?language=${language}&learned=${learned}&page=${page}&pageSize=${pageSize}`;
 const page = (items: Word[], total = items.length) => ({ items, total });
 const searchUrl = (q: string, mode: 'text' | 'meaning') =>
   `${baseUrl}/search?q=${encodeURIComponent(q)}&language=ja&mode=${mode}` +
@@ -30,6 +32,7 @@ function makeWord(overrides: Partial<Word>): Word {
     notes: null,
     createdAt: '2026-12-16T00:00:00.000Z',
     userId: 1,
+    isLearned: false,
     ...overrides,
   };
 }
@@ -91,7 +94,7 @@ describe('WordListPage', () => {
     http.expectOne(listUrl('ja')).flush(page([]));
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.textContent).toContain('還沒有單字');
+    expect(fixture.nativeElement.textContent).toContain('還沒有學習中的單字');
   });
 
   it('shows an error and retries', async () => {
@@ -133,6 +136,99 @@ describe('WordListPage', () => {
     http.expectOne(listUrl('en')).flush(page([]));
   });
 
+  describe('learned tab and word menu', () => {
+    const buttonIn = (root: ParentNode, label: string) =>
+      [...root.querySelectorAll('button')].find((b) => b.textContent?.includes(label))!;
+
+    async function renderWith(items: Word[], total = items.length) {
+      const fixture = render();
+      http.expectOne(listUrl('ja')).flush(page(items, total));
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      /** 打開第一個字的選單，按其中一項。選單畫在 overlay 裡，不在元件底下 */
+      const choose = async (label: string) => {
+        el.querySelector<HTMLButtonElement>('.row button')!.click();
+        await fixture.whenStable();
+        buttonIn(document.querySelector('.mat-mdc-menu-panel')!, label).click();
+        TestBed.tick();
+      };
+      return { fixture, el, choose };
+    }
+
+    function confirmWith(result: boolean | undefined) {
+      vi.spyOn(TestBed.inject(MatDialog), 'open').mockReturnValue({
+        afterClosed: () => of(result),
+      } as ReturnType<MatDialog['open']>);
+    }
+
+    it('the 已學會 tab lists learned words from the first page', async () => {
+      const { fixture, el } = await renderWith([makeWord({})], 45);
+      el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
+      TestBed.tick();
+      http.expectOne(listUrl('ja', 2)).flush(page([makeWord({ id: 2 })], 45));
+      await fixture.whenStable();
+
+      buttonIn(el, '已學會').click();
+      TestBed.tick();
+      http.expectOne(listUrl('ja', 1, 20, true)).flush(page([]));
+      await fixture.whenStable();
+      expect(el.textContent).toContain('還沒有已學會的單字');
+    });
+
+    it('marks a word as learned, then loads the list again and keeps showing it meanwhile', async () => {
+      const { fixture, el, choose } = await renderWith([makeWord({}), makeWord({ id: 2 })]);
+      await choose('標記已學會');
+      const req = http.expectOne({ method: 'PATCH', url: `${baseUrl}/1` });
+      expect(req.request.body).toEqual({ isLearned: true });
+      req.flush({});
+      TestBed.tick();
+
+      expect(el.querySelector('mat-progress-bar')).toBeNull();
+      expect(el.querySelectorAll('.row').length).toBe(2);
+      http.expectOne(listUrl('ja')).flush(page([makeWord({ id: 2 })]));
+      await fixture.whenStable();
+      expect(el.querySelectorAll('.row').length).toBe(1);
+    });
+
+    it('deletes only after confirming', async () => {
+      const { choose } = await renderWith([makeWord({}), makeWord({ id: 2 })]);
+      confirmWith(undefined);
+      await choose('刪除');
+      http.expectNone({ method: 'DELETE', url: `${baseUrl}/1` });
+
+      confirmWith(true);
+      await choose('刪除');
+      http.expectOne({ method: 'DELETE', url: `${baseUrl}/1` }).flush(null);
+      TestBed.tick();
+      http.expectOne(listUrl('ja')).flush(page([makeWord({ id: 2 })]));
+    });
+
+    it('deleting the only word on the last page goes back one page', async () => {
+      const { fixture, el, choose } = await renderWith([makeWord({})], 21);
+      el.querySelector<HTMLButtonElement>('button.mat-mdc-paginator-navigation-next')!.click();
+      TestBed.tick();
+      http.expectOne(listUrl('ja', 2)).flush(page([makeWord({ id: 21 })], 21));
+      await fixture.whenStable();
+
+      confirmWith(true);
+      await choose('刪除');
+      http.expectOne({ method: 'DELETE', url: `${baseUrl}/21` }).flush(null);
+      TestBed.tick();
+      http.expectOne(listUrl('ja', 1)).flush(page([makeWord({})], 20));
+    });
+
+    it('shows an error and keeps the list when the action fails', async () => {
+      const { fixture, el, choose } = await renderWith([makeWord({})]);
+      await choose('標記已學會');
+      http
+        .expectOne({ method: 'PATCH', url: `${baseUrl}/1` })
+        .flush(null, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+      expect(el.textContent).toContain('更新失敗');
+      expect(el.querySelectorAll('.row').length).toBe(1);
+    });
+  });
+
   describe('search', () => {
     async function search(fixture: ReturnType<typeof render>, q: string, mode = '文字') {
       const el = fixture.nativeElement as HTMLElement;
@@ -155,7 +251,7 @@ describe('WordListPage', () => {
       http.expectOne(searchUrl('降る', 'text')).flush({
         items: [
           {
-            word: makeWord({ id: 1 }),
+            word: makeWord({ id: 1, isLearned: true }),
             meaning: { id: 9, definition: '空から降る水' },
             similarity: null,
           },
@@ -169,6 +265,9 @@ describe('WordListPage', () => {
       expect(el.querySelector('.matched')?.textContent).toContain('空から降る水');
       expect(el.querySelector('.similarity')).toBeNull();
       expect(el.querySelector('mat-paginator')).not.toBeNull();
+      // 搜尋時兩種都找，不分 tab，所以標出已學會的
+      expect(el.querySelector('.row .tag')?.textContent).toContain('已學會');
+      expect(el.querySelector('nav')).toBeNull();
     });
 
     it('meaning: shows similarity, no paginator; nothing found shows a message', async () => {

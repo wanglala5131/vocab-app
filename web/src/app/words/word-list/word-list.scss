@@ -22,11 +22,32 @@ mat-nav-list {
   --mat-list-list-item-one-line-container-height: 54px;
   --mat-list-list-item-two-line-container-height: 70px;
   --mat-list-list-item-three-line-container-height: 94px;
+  // 滑過時不要灰底（只會蓋到選單按鈕左邊），改成單字變主色。用鍵盤選到時的底色留著
+  --mat-list-list-item-hover-state-layer-opacity: 0;
+  --mat-list-list-item-hover-label-text-color: var(--mat-sys-primary);
 }
 
-// 每個字之間一條細線
-a[mat-list-item] {
+// 每個字之間一條細線。連結佔滿剩下的寬度，右邊是選單按鈕
+.row {
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+  a[mat-list-item] {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // 每列都有一個，平常淡一點不搶單字；滑過、用鍵盤選到、選單打開時才變深
+  .menu-trigger {
+    --mat-icon-button-icon-color: color-mix(in srgb, var(--mat-sys-outline) 60%, transparent);
+
+    &:hover,
+    &:focus-visible,
+    &[aria-expanded='true'] {
+      --mat-icon-button-icon-color: var(--mat-sys-on-surface-variant);
+    }
+  }
 }
 
 // 單字、類型標籤、相似度排成一列，垂直置中（標籤字比較小，照基線排會往下掉）

@@ -1,11 +1,13 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { Router, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { WordDetail } from '../word.model';
-import { pending } from '../../practices/practice-item/practice-item.spec';
+import { pending } from '../../practices/practice-item/practice.mock';
 import { WordDetailPage } from './word-detail';
 
 const baseUrl = `${environment.apiUrl}/words`;
@@ -23,6 +25,7 @@ const detail: WordDetail = {
   notes: null,
   createdAt: '2026-12-16T00:00:00.000Z',
   userId: 1,
+  isLearned: false,
   meanings: [
     {
       id: 10,
@@ -121,6 +124,81 @@ describe('WordDetailPage', () => {
     if (saved) {
       expect(text).toContain(saved);
     }
+  });
+
+  describe('learned and delete', () => {
+    async function renderLoaded() {
+      const fixture = render('1');
+      http.expectOne(`${baseUrl}/1`).flush(detail);
+      await settle();
+      http.expectOne(`${baseUrl}/1/practices`).flush([]);
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const button = (label: string) =>
+        [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(label))!;
+      return { fixture, el, button };
+    }
+
+    function confirmWith(result: boolean | undefined) {
+      return vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(result) } as ReturnType<MatDialog['open']>);
+    }
+
+    it('marks the word as learned without loading it again', async () => {
+      const { fixture, button } = await renderLoaded();
+      button('標記已學會').click();
+      const req = http.expectOne({ method: 'PATCH', url: `${baseUrl}/1` });
+      expect(req.request.body).toEqual({ isLearned: true });
+      req.flush({ ...detail, isLearned: true });
+      await fixture.whenStable();
+
+      expect(button('取消已學會')).toBeDefined();
+    });
+
+    it('shows an error when marking fails', async () => {
+      const { fixture, el, button } = await renderLoaded();
+      button('標記已學會').click();
+      http
+        .expectOne({ method: 'PATCH', url: `${baseUrl}/1` })
+        .flush(null, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+
+      expect(el.textContent).toContain('更新失敗');
+      expect(button('標記已學會').disabled).toBe(false);
+    });
+
+    it('deletes after confirming, then goes back to the list', async () => {
+      const { button } = await renderLoaded();
+      const open = confirmWith(true);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+      button('刪除').click();
+      expect(open.mock.calls[0][1]?.data).toMatchObject({
+        message: expect.stringContaining('雨'),
+      });
+      http.expectOne({ method: 'DELETE', url: `${baseUrl}/1` }).flush(null);
+
+      expect(navigate).toHaveBeenCalledWith('/words', { replaceUrl: true });
+    });
+
+    it('sends nothing when the confirm is cancelled', async () => {
+      const { button } = await renderLoaded();
+      confirmWith(undefined);
+      button('刪除').click();
+      http.expectNone({ method: 'DELETE', url: `${baseUrl}/1` });
+    });
+
+    it('stays on the page and shows an error when deleting fails', async () => {
+      const { fixture, el, button } = await renderLoaded();
+      confirmWith(true);
+      button('刪除').click();
+      http
+        .expectOne({ method: 'DELETE', url: `${baseUrl}/1` })
+        .flush(null, { status: 500, statusText: 'Error' });
+      await fixture.whenStable();
+
+      expect(el.textContent).toContain('刪除失敗');
+    });
   });
 
   it('shows "not found" for 404, without a retry button', async () => {

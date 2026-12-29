@@ -11,5 +11,10 @@ CREATE TABLE words (
   notes TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- 已學會的字不會被單字卡抽到
+  is_learned BOOLEAN NOT NULL DEFAULT false,
   UNIQUE(user_id,word,language)
 );
+
+-- 2026-12-29 加已學會（開發、測試、Neon 都跑過）：
+-- ALTER TABLE words ADD COLUMN is_learned BOOLEAN NOT NULL DEFAULT false;

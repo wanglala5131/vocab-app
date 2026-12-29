@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 
 import { environment } from '../../../environments/environment';
-import { pending, reviewed } from '../practice-item/practice-item.spec';
+import { pending, reviewed } from '../practice-item/practice.mock';
 import { Practice } from '../practice.model';
 import { ReviewDialog } from './review-dialog';
 

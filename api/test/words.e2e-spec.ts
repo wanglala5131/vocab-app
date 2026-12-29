@@ -98,6 +98,37 @@ describe('wordsController (e2e)', () => {
     });
   });
 
+  describe('/words?learned= (GET) filter by learned', () => {
+    beforeEach(async () => {
+      for (const word of ['一', '二', '三']) {
+        const res = await http
+          .post('/words')
+          .send({ word, language: WordLanguage.Ja })
+          .expect(201);
+        if (word === '二') {
+          await http
+            .patch(`/words/${res.body.id}`)
+            .send({ isLearned: true })
+            .expect(200);
+        }
+      }
+    });
+
+    it.each([
+      ['&learned=true', ['二']],
+      ['&learned=false', ['三', '一']],
+      ['', ['三', '二', '一']],
+    ])('language=ja%s: returns %s', async (query, expected) => {
+      const res = await http.get(`/words?language=ja${query}`).expect(200);
+      expect(res.body.items.map((item: Word) => item.word)).toEqual(expected);
+      expect(res.body.total).toBe(expected.length);
+    });
+
+    it.each(['yes', '1', ''])('learned=%s: returns 400', async (value) => {
+      await http.get(`/words?learned=${value}`).expect(400);
+    });
+  });
+
   describe('/words (GET) pagination', () => {
     const words = ['一', '二', '三', '四', '五'];
     const list = (query: string) => http.get(`/words?language=ja&${query}`);
@@ -240,6 +271,33 @@ describe('wordsController (e2e)', () => {
         definition: 'a period of time',
         examples: [{ sentence: 'a run of good luck' }],
       });
+    });
+
+    it('skips learned words, and picks them again when unmarked', async () => {
+      const list = await http
+        .get(`/words?language=${WordLanguage.Ja}`)
+        .expect(200);
+      const learned: Word = list.body.items[0];
+      const randomWords = async () => {
+        const res = await http
+          .get(`/words/random?language=${WordLanguage.Ja}&count=50`)
+          .expect(200);
+        return res.body.map((item: Word) => item.word);
+      };
+
+      await http
+        .patch(`/words/${learned.id}`)
+        .send({ isLearned: true })
+        .expect(200);
+      const picked = await randomWords();
+      expect(picked).toHaveLength(jaWords.length - 1);
+      expect(picked).not.toContain(learned.word);
+
+      await http
+        .patch(`/words/${learned.id}`)
+        .send({ isLearned: false })
+        .expect(200);
+      expect(await randomWords()).toHaveLength(jaWords.length);
     });
 
     it('order changes between requests', async () => {
@@ -542,6 +600,60 @@ describe('wordsController (e2e)', () => {
     expect(wordAfterPatch.word).toBe(createWordDto.word);
     expect(wordAfterPatch.notes).toBe(notes);
   });
+
+  it('/words/:id (PATCH) isLearned: false for a new word, can be set to true', async () => {
+    const res = await http.post('/words').send(createWordDto).expect(201);
+    expect(res.body.isLearned).toBe(false);
+
+    const patched = await http
+      .patch(`/words/${res.body.id}`)
+      .send({ isLearned: true })
+      .expect(200);
+    expect(patched.body).toEqual({ ...res.body, isLearned: true });
+  });
+
+  it.each([null, 'yes', 1])(
+    '/words/:id (PATCH) failure: isLearned %s returns 400',
+    async (isLearned) => {
+      const res = await http.post('/words').send(createWordDto).expect(201);
+      await http.patch(`/words/${res.body.id}`).send({ isLearned }).expect(400);
+    },
+  );
+
+  it.each(['word', 'language', 'type'])(
+    '/words/:id (PATCH) failure: %s null returns 400, and the word is not changed',
+    async (field) => {
+      const res = await http.post('/words').send(createWordDto).expect(201);
+      await http
+        .patch(`/words/${res.body.id}`)
+        .send({ [field]: null })
+        .expect(400);
+      const after = await http.get(`/words/${res.body.id}`).expect(200);
+      expect(after.body).toEqual({ ...res.body, kanjiumAccent: null });
+    },
+  );
+
+  it('/words/:id (PATCH) success: notes null clears the notes', async () => {
+    const res = await http
+      .post('/words')
+      .send({ ...createWordDto, notes: 'notes' })
+      .expect(201);
+    const patched = await http
+      .patch(`/words/${res.body.id}`)
+      .send({ notes: null })
+      .expect(200);
+    expect(patched.body.notes).toBeNull();
+  });
+
+  it.each(['type', 'meanings', 'links'])(
+    '/words (POST) failure: %s null returns 400',
+    async (field) => {
+      await http
+        .post('/words')
+        .send({ ...createWordDto, [field]: null })
+        .expect(400);
+    },
+  );
 
   it('/words/:id (PATCH) success: empty body returns the word unchanged', async () => {
     const res = await http.post('/words').send(createWordDto).expect(201);

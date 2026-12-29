@@ -32,10 +32,16 @@ export class WordsService {
   async getWords(
     query: GetWordsDto,
   ): Promise<{ items: Word[]; total: number }> {
-    const { language, page, pageSize } = query;
+    const { language, learned, page, pageSize } = query;
     const lang = language ? { language } : {};
+    // false 也是要篩選，所以比對 undefined
+    const learnedFilter = learned !== undefined ? { isLearned: learned } : {};
     const [items, total] = await this.wordRepository.findAndCount({
-      where: { userId: this.authenticationContext.requireUser().id, ...lang },
+      where: {
+        userId: this.authenticationContext.requireUser().id,
+        ...lang,
+        ...learnedFilter,
+      },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: pageSize,
       skip: (page - 1) * pageSize,
@@ -166,7 +172,7 @@ export class WordsService {
     return;
   }
   /**
-   * 隨機抽 count 個字，帶著意思和例句。
+   * 隨機抽 count 個字，帶著意思和例句。已學會的字不抽。
    * 分兩次查：JOIN 之後再 LIMIT，限制的是列數不是字數
    */
   async getRandomWords(
@@ -180,7 +186,8 @@ export class WordsService {
       .createQueryBuilder('words')
       .select('words.id')
       .where('words.userId = :userId', { userId })
-      .andWhere('words.language = :language', { language });
+      .andWhere('words.language = :language', { language })
+      .andWhere('words.isLearned = false');
     if (types && types.length > 0) {
       query.andWhere('words.type IN (:...types)', { types });
     }

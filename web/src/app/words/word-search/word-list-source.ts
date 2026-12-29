@@ -9,6 +9,8 @@ import { WordQuery } from './word-search';
 export interface WordListParams {
   language: Language;
   query: WordQuery;
+  /** 只列已學會（true）或還沒學會（false）的，不帶就是全部。搜尋時不篩，全部都找 */
+  learned?: boolean;
   /** 從 1 開始 */
   page: number;
   pageSize: number;
@@ -24,10 +26,10 @@ export function wordListResource(params: () => WordListParams) {
   const api = inject(WordsApi);
   return rxResource({
     params,
-    stream: ({ params: { language, query, page, pageSize } }) =>
+    stream: ({ params: { language, query, learned, page, pageSize } }) =>
       query.q
         ? api.searchWords({ q: query.q, language, mode: query.mode, page, pageSize })
-        : api.getWords({ language, page, pageSize }).pipe(
+        : api.getWords({ language, learned, page, pageSize }).pipe(
             map((result): SearchResult => ({
               items: result.items.map((word) => ({ word, meaning: null, similarity: null })),
               total: result.total,

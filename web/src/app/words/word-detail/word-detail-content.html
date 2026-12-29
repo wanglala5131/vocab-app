@@ -32,7 +32,25 @@
       @if (w.jlptLevel) {
         <span class="tag">{{ w.jlptLevel }}</span>
       }
+      @if (w.isLearned) {
+        <span class="tag">已學會</span>
+      }
     </p>
+    <div class="actions">
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="toggleLearned(w)">
+        <mat-icon>{{ w.isLearned ? 'undo' : 'check' }}</mat-icon>
+        {{ busy() === 'learned' ? '更新中…' : w.isLearned ? '取消已學會' : '標記已學會' }}
+      </button>
+      @if (withDelete()) {
+        <button mat-button type="button" [disabled]="busy()" (click)="delete(w)">
+          <mat-icon>delete</mat-icon>
+          {{ busy() === 'delete' ? '刪除中…' : '刪除' }}
+        </button>
+      }
+    </div>
+    @if (actionError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
   </header>
 
   @if (w.conjugation) {

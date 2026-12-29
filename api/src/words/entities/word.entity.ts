@@ -71,6 +71,10 @@ export class Word {
   @Column({ name: 'user_id', type: 'integer' })
   userId: number;
 
+  /** 已學會的字不會被單字卡抽到 */
+  @Column({ name: 'is_learned', type: 'boolean', default: false })
+  isLearned: boolean;
+
   @OneToMany(() => Link, (link) => link.word)
   links: Link[];
 

@@ -8,62 +8,119 @@
 
 <app-word-search [(query)]="query" />
 
-<!-- 順序有意義：error 狀態下讀 value() 會丟錯，所以先檢查 error -->
-@if (words.error()) {
-  <p class="error">
-    @if (errorStatus() === 0) {
-      連不到伺服器，請確認後端有開。
-    } @else if (errorStatus() === 429) {
-      AI 額度用完了，請改用文字搜尋或晚點再試。
-    } @else if (errorStatus() === 503) {
-      AI 暫時無法使用，請稍後再試。
-    } @else {
-      讀取失敗，請稍後再試。
-    }
-  </p>
-  <button mat-stroked-button (click)="words.reload()">再試一次</button>
-} @else if (words.isLoading()) {
-  <mat-progress-bar mode="indeterminate" />
-} @else {
-  @if (words.value().missingEmbeddings; as missing) {
-    <app-missing-embeddings [count]="missing" (done)="words.reload()" />
+<!-- 搜尋時兩種都找，所以不顯示 tab -->
+@if (!isSearching()) {
+  <nav mat-tab-nav-bar mat-stretch-tabs="false" [tabPanel]="tabPanel" aria-label="單字分類">
+    <button mat-tab-link type="button" [active]="!learnedTab()" (click)="learnedTab.set(false)">
+      學習中
+    </button>
+    <button mat-tab-link type="button" [active]="learnedTab()" (click)="learnedTab.set(true)">
+      已學會
+    </button>
+  </nav>
+}
+
+<!-- 每一列共用同一個選單，打開時才知道是哪個字（matMenuTriggerData） -->
+<mat-menu #wordMenu="matMenu" xPosition="before">
+  <ng-template matMenuContent let-word="word">
+    <button mat-menu-item type="button" (click)="toggleLearned(word)">
+      <mat-icon>{{ word.isLearned ? 'undo' : 'check' }}</mat-icon>
+      {{ word.isLearned ? '取消已學會' : '標記已學會' }}
+    </button>
+    <button mat-menu-item type="button" (click)="delete(word)">
+      <mat-icon>delete</mat-icon>
+      刪除
+    </button>
+  </ng-template>
+</mat-menu>
+
+<mat-tab-nav-panel #tabPanel>
+  @if (actionError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
   }
 
-  @if (words.value().total === 0) {
-    <p class="empty">{{ isSearching() ? '找不到符合的字。' : '還沒有單字。' }}</p>
-  } @else {
-    <mat-nav-list>
-      @for (item of words.value().items; track item.word.id) {
-        @let word = item.word;
-        <a mat-list-item [routerLink]="['/words', word.id]">
-          <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
-               文字前面的換行會變成一個空白，單字就會往右偏 -->
-          <span matListItemTitle>
-            <span>{{ word.word }}</span>
-            @if (word.type !== 'word') {
-              <span class="tag">{{ typeLabels[word.type] }}</span>
-            }
-            @if (item.similarity !== null) {
-              <span class="similarity">{{ item.similarity | percent }}</span>
-            }
-          </span>
-          @if (word.reading ?? word.phonetic; as pronunciation) {
-            <span matListItemLine>{{ pronunciation }}</span>
-          }
-          @if (item.meaning) {
-            <span matListItemLine class="matched">{{ item.meaning.definition }}</span>
-          }
-        </a>
+  <!-- 順序有意義：error 狀態下讀 value() 會丟錯，所以先檢查 error -->
+  @if (words.error()) {
+    <p class="error">
+      @if (errorStatus() === 0) {
+        連不到伺服器，請確認後端有開。
+      } @else if (errorStatus() === 429) {
+        AI 額度用完了，請改用文字搜尋或晚點再試。
+      } @else if (errorStatus() === 503) {
+        AI 暫時無法使用，請稍後再試。
+      } @else {
+        讀取失敗，請稍後再試。
       }
-    </mat-nav-list>
-    @if (paged()) {
-      <mat-paginator
-        [length]="words.value().total"
-        [pageIndex]="pageIndex()"
-        [pageSize]="pageSize()"
-        [pageSizeOptions]="pageSizeOptions"
-        (page)="changePage($event)"
-      />
+    </p>
+    <button mat-stroked-button (click)="words.reload()">再試一次</button>
+  } @else if (showProgress()) {
+    <mat-progress-bar mode="indeterminate" />
+  } @else {
+    @if (words.value().missingEmbeddings; as missing) {
+      <app-missing-embeddings [count]="missing" (done)="words.reload()" />
+    }
+
+    @if (words.value().total === 0) {
+      <p class="empty">
+        {{
+          isSearching()
+            ? '找不到符合的字。'
+            : learnedTab()
+              ? '還沒有已學會的單字。'
+              : '還沒有學習中的單字。'
+        }}
+      </p>
+    } @else {
+      <mat-nav-list>
+        @for (item of words.value().items; track item.word.id) {
+          @let word = item.word;
+          <div class="row">
+            <a mat-list-item [routerLink]="['/words', word.id]">
+              <!-- 單字要包在自己的 span 裡：Material 在標題前面放了一個看不見的元素，
+               文字前面的換行會變成一個空白，單字就會往右偏 -->
+              <span matListItemTitle>
+                <span>{{ word.word }}</span>
+                @if (word.type !== 'word') {
+                  <span class="tag">{{ typeLabels[word.type] }}</span>
+                }
+                @if (isSearching() && word.isLearned) {
+                  <span class="tag">已學會</span>
+                }
+                @if (item.similarity !== null) {
+                  <span class="similarity">{{ item.similarity | percent }}</span>
+                }
+              </span>
+              @if (word.reading ?? word.phonetic; as pronunciation) {
+                <span matListItemLine>{{ pronunciation }}</span>
+              }
+              @if (item.meaning) {
+                <span matListItemLine class="matched">{{ item.meaning.definition }}</span>
+              }
+            </a>
+            <!-- 選單按鈕不能放在連結裡面，所以排在旁邊 -->
+            <button
+              mat-icon-button
+              class="menu-trigger"
+              type="button"
+              [attr.aria-label]="'「' + word.word + '」的選單'"
+              [disabled]="saving() || words.isLoading()"
+              [matMenuTriggerFor]="wordMenu"
+              [matMenuTriggerData]="{ word }"
+            >
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          </div>
+        }
+      </mat-nav-list>
+      @if (paged()) {
+        <mat-paginator
+          [length]="words.value().total"
+          [pageIndex]="pageIndex()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="pageSizeOptions"
+          (page)="changePage($event)"
+        />
+      }
     }
   }
-}
+</mat-tab-nav-panel>

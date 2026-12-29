@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { LanguageStore } from '../../language';
 import { Word } from '../../words/word.model';
-import { pending } from '../practice-item/practice-item.spec';
+import { pending } from '../practice-item/practice.mock';
 import { PracticePage } from './practice-page';
 
 const api = environment.apiUrl;
@@ -24,6 +24,7 @@ const word = (id: number, text: string): Word => ({
   notes: null,
   createdAt: '2026-12-18T00:00:00.000Z',
   userId: 1,
+  isLearned: false,
 });
 
 describe('PracticePage', () => {

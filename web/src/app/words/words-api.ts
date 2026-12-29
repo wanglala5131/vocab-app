@@ -55,13 +55,16 @@ export class WordsApi {
     );
   }
 
-  /** 新的在前面，分頁。不帶語言就列出全部；不帶 page、pageSize 由後端決定（1、20） */
+  /** 新的在前面，分頁。不帶語言、learned 就列出全部；不帶 page、pageSize 由後端決定（1、20） */
   getWords(
-    options: { language?: Language; page?: number; pageSize?: number } = {},
+    options: { language?: Language; learned?: boolean; page?: number; pageSize?: number } = {},
   ): Observable<Page<Word>> {
     let params = new HttpParams();
     if (options.language) {
       params = params.set('language', options.language);
+    }
+    if (options.learned !== undefined) {
+      params = params.set('learned', options.learned);
     }
     if (options.page !== undefined) {
       params = params.set('page', options.page);
@@ -97,6 +100,16 @@ export class WordsApi {
 
   createWord(body: CreateWordRequest): Observable<WordDetail> {
     return this.http.post<WordDetail>(this.baseUrl, body);
+  }
+
+  /** 標記或取消「已學會」 */
+  setLearned(id: number, isLearned: boolean): Observable<WordDetail> {
+    return this.http.patch<WordDetail>(`${this.baseUrl}/${id}`, { isLearned });
+  }
+
+  /** 意思、例句、連結、練習過的句子會一起刪掉 */
+  deleteWord(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
   /** 請 AI 產生建議的內容，不會新增單字。refetch 為 true 時不用快取，重問 AI 並取代快取 */
