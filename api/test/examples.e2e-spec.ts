@@ -102,6 +102,14 @@ describe('examplesController (e2e)', () => {
     expect(res.body).toMatchObject({ id: exampleId, sentence: '雨が降る' });
   });
 
+  it('/examples/:id (PATCH) failure: sentence null returns 400', async () => {
+    const meaning = await createMeaning();
+    await http
+      .patch(`/examples/${meaning.examples[0].id}`)
+      .send({ sentence: null })
+      .expect(400);
+  });
+
   it('/examples/:id (PATCH) failure: example does not exist returns 404', async () => {
     await http.patch('/examples/999999').send({ notes: 'x' }).expect(404);
   });

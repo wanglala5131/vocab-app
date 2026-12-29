@@ -178,6 +178,36 @@ describe('meaningsController (e2e)', () => {
       .expect(400);
   });
 
+  it.each(['definition', 'isPinned'])(
+    '/meanings/:id (PATCH) failure: %s null returns 400',
+    async (field) => {
+      const word = await createWord();
+      await http
+        .patch(`/meanings/${word.meanings[0].id}`)
+        .send({ [field]: null })
+        .expect(400);
+    },
+  );
+
+  it('/meanings/:id (PATCH) success: translation null clears it', async () => {
+    const word = await createWord();
+    const url = `/meanings/${word.meanings[0].id}`;
+    await http.patch(url).send({ translation: '雨' }).expect(200);
+    const res = await http.patch(url).send({ translation: null }).expect(200);
+    expect(res.body.translation).toBeNull();
+  });
+
+  it.each(['isPinned', 'examples'])(
+    '/words/:wordId/meanings (POST) failure: %s null returns 400',
+    async (field) => {
+      const word = await createWord();
+      await http
+        .post(`/words/${word.id}/meanings`)
+        .send({ definition: 'rain', [field]: null })
+        .expect(400);
+    },
+  );
+
   it('/meanings/:id (PATCH) failure: part of speech not in the list returns 400', async () => {
     const word = await createWord();
 

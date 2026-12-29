@@ -12,6 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
+import { OptionalNotNull } from '../../common/decorators/optional-not-null.decorator.js';
 import { ALL_PARTS_OF_SPEECH, type PartOfSpeech } from '../part-of-speech.js';
 import { PinnedNeedsExamples } from '../validators/pinned-needs-example.validator.js';
 
@@ -49,7 +50,7 @@ export class CreateMeaningDto {
 
   /** 置頂，預設 false。設成 true 時，examples 至少要有一句，否則回 400 */
   @IsBoolean()
-  @IsOptional()
+  @OptionalNotNull()
   @Validate(PinnedNeedsExamples, {
     message: 'A pinned meaning must have at least one example',
   })
@@ -58,7 +59,7 @@ export class CreateMeaningDto {
   @IsArray()
   @ValidateNested()
   @Type(() => CreateExampleDto)
-  @IsOptional()
+  @OptionalNotNull()
   examples?: CreateExampleDto[];
 }
 
