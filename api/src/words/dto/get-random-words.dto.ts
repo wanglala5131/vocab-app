@@ -3,6 +3,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 
+import { CardMode } from '../../card-reviews/card-review.entity.js';
 import { WordLanguage, WordType } from '../entities/word.entity.js';
 
 export class GetRandomWordsDto {
@@ -18,6 +19,12 @@ export class GetRandomWordsDto {
   @Min(1)
   @Type(() => Number)
   count: number = 5;
+
+  /** 看字（read）或聽聲音（listen），兩種的熟悉度分開算 */
+  @ApiPropertyOptional({ enum: CardMode })
+  @IsOptional()
+  @IsEnum(CardMode)
+  mode: CardMode = CardMode.Read;
 
   /**
    * 只從這些類型抽，可以多選：`?type=word&type=phrase`。不傳就是全部類型

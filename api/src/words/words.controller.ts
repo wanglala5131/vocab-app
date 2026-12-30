@@ -91,14 +91,14 @@ export class WordsController {
     return this.aiFillService.fill(body, refetch);
   }
   /**
-   * 隨機抽單字
+   * 抽單字
    *
-   * @remarks 給單字卡用。從一個語言隨機抽 count 個，已學會的字不抽，抽到哪些字、什麼順序都是隨機的。每個字帶著全部的意思（置頂的排前面）和例句，單字卡背面要用；不含連結
+   * @remarks 給單字卡用。從一個語言抽 count 個，已學會的字不抽。照 mode（看字或聽聲音）的評分，到期的先抽，再來沒看過的，還不夠才抽沒到期的；同一級隨機。每個字帶著全部的意思（置頂的排前面）和例句，單字卡背面要用；不含連結
    */
   @Get('/random')
   getRandomWords(@Query() query: GetRandomWordsDto) {
-    const { language, count, type } = query;
-    return this.wordsService.getRandomWords(language, count, type);
+    const { language, count, mode, type } = query;
+    return this.wordsService.getRandomWords(language, count, mode, type);
   }
   /**
    * 查看一個單字
@@ -145,7 +145,7 @@ export class WordsController {
   /**
    * 刪除單字
    *
-   * @remarks 底下的意思、例句、連結、練習過的句子會一起刪掉
+   * @remarks 底下的意思、例句、連結、練習過的句子、單字卡的評分會一起刪掉
    */
   @Delete(':id')
   @HttpCode(204)

@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { DataSource, EntityManager, In, Repository } from 'typeorm';
 
+import { CardMode } from '../card-reviews/card-review.entity.js';
 import { isUniqueViolation } from '../common/database-errors.js';
 import { diffById } from '../common/diff-by-id.js';
 import { EmbeddingsService } from '../meanings/embeddings.service.js';
@@ -305,26 +306,53 @@ export class WordsService {
     return;
   }
   /**
-   * 隨機抽 count 個字，帶著意思和例句。已學會的字不抽。
+   * 抽 count 個字給單字卡，帶著意思和例句。已學會的字不抽。
+   * 到期的先抽，再來沒看過的，最後才是還沒到期的；同一級隨機。
    * 分兩次查：JOIN 之後再 LIMIT，限制的是列數不是字數
    */
   async getRandomWords(
     language: WordLanguage,
     count: number,
+    mode: CardMode,
     types?: WordType[],
   ): Promise<Word[]> {
     const userId = this.authenticationContext.requireUser().id;
-    // 1. 只查 words，LIMIT 才是「幾個字」
-    const query = this.wordRepository
-      .createQueryBuilder('words')
-      .select('words.id')
-      .where('words.userId = :userId', { userId })
-      .andWhere('words.language = :language', { language })
-      .andWhere('words.isLearned = false');
-    if (types && types.length > 0) {
-      query.andWhere('words.type IN (:...types)', { types });
-    }
-    const picked = await query.orderBy('RANDOM()').limit(count).getMany();
+    // 1. 只查 words 的 id，LIMIT 才是「幾個字」。
+    //    用 SQL：ROW_NUMBER 和 ORDER BY 裡的 CASE，TypeORM 寫不出來或更難讀。
+    //    到期的規則跟 card-reviews/is-due.ts 一樣，要改就兩邊一起改
+    const picked: { id: number }[] = await this.dataSource.query(
+      `WITH latest AS (
+         SELECT word_id, interval_days, reviewed_at
+         FROM (
+           SELECT cr.word_id, cr.interval_days, cr.reviewed_at,
+             ROW_NUMBER() OVER (
+               PARTITION BY cr.word_id
+               ORDER BY cr.reviewed_at DESC, cr.id DESC
+             ) AS rn
+           FROM card_reviews cr
+           JOIN words w ON w.id = cr.word_id
+           WHERE cr.mode = $3 AND w.user_id = $1
+         ) numbered
+         WHERE rn = 1
+       )
+       SELECT w.id
+       FROM words w
+       LEFT JOIN latest r ON r.word_id = w.id
+       WHERE w.user_id = $1
+         AND w.language = $2
+         AND w.is_learned = false
+         AND ($4::text[] IS NULL OR w.type = ANY($4::text[]))
+       ORDER BY
+         CASE
+           WHEN r.word_id IS NULL THEN 2
+           WHEN (r.reviewed_at AT TIME ZONE 'Asia/Taipei')::date + r.interval_days
+                <= (now() AT TIME ZONE 'Asia/Taipei')::date THEN 1
+           ELSE 3
+         END,
+         RANDOM()
+       LIMIT $5`,
+      [userId, language, mode, types && types.length > 0 ? types : null, count],
+    );
     const ids = picked.map((word) => word.id);
     if (ids.length === 0) {
       return [];
@@ -344,7 +372,7 @@ export class WordsService {
       },
     });
 
-    // IN 不保證順序，照 ids 排回隨機的順序
+    // IN 不保證順序，照 ids 排回抽到的順序
     const position = new Map(ids.map((id, index) => [id, index]));
     return words.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
   }

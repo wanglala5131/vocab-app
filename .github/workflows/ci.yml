@@ -58,6 +58,7 @@ jobs:
             -f ../db/links.sql \
             -f ../db/practices.sql \
             -f ../db/practice_errors.sql \
+            -f ../db/card_reviews.sql \
             -f ../db/ai_fills.sql \
             -f ../db/ja_pitch_accents.sql \
             -f ../db/sessions.sql \

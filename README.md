@@ -50,7 +50,7 @@ Cloudflare Worker
 ```bash
 # 1. 資料庫（在專案根目錄）。被參考的表要先建
 docker compose up -d
-for f in users words meanings examples links practices practice_errors ai_fills \
+for f in users words meanings examples links practices practice_errors card_reviews ai_fills \
          ja_pitch_accents sessions demo_ai_usages sign_in_failures; do
   docker compose exec -T db psql -U sue_wang -d vocab_app -v ON_ERROR_STOP=1 < db/$f.sql
 done

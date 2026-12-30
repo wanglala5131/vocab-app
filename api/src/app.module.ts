@@ -10,6 +10,8 @@ import { google } from '@ai-sdk/google';
 import { AuthModule } from './auth/auth.module.js';
 import { Session } from './auth/session.entity.js';
 import { SignInFailure } from './auth/sign-in-failure.entity.js';
+import { CardReview } from './card-reviews/card-review.entity.js';
+import { CardReviewsModule } from './card-reviews/card-reviews.module.js';
 import { DemoAiUsage } from './demo/demo-ai-usage.entity.js';
 import { ExamplesModule } from './examples/examples.module.js';
 import { HealthController } from './health.controller.js';
@@ -47,6 +49,7 @@ import { WordsModule } from './words/words.module.js';
           AiFill,
           Practice,
           PracticeError,
+          CardReview,
           JaPitchAccent,
           User,
           Session,
@@ -66,6 +69,7 @@ import { WordsModule } from './words/words.module.js';
     ExamplesModule,
     LinksModule,
     PracticesModule,
+    CardReviewsModule,
     AuthenticationModule.forRoot({
       // 每個 API 預設都要登入，不用登入的加 @Public()
       globalGuard: true,
