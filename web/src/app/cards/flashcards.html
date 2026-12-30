@@ -2,67 +2,106 @@
 
 @switch (state()) {
   @case ('playing') {
-    @let word = current();
-    <p class="progress">{{ index() + 1 }} / {{ cards().length }}</p>
+    @let card = current();
+    @let word = card.word;
+    <p class="progress">
+      {{ index() + 1 }} / {{ cards().length }}{{ card.isRetry ? '・再看一次' : '' }}
+    </p>
 
     <!-- 整張卡是一個按鈕：點一下翻面，鍵盤（Tab＋空白鍵）也能用 -->
-    <button
-      type="button"
-      class="card"
-      [class.flipped]="flipped()"
-      [attr.aria-label]="flipped() ? '翻回正面' : '翻到背面'"
-      (click)="flip()"
-    >
-      <div class="card-inner">
-        <div class="face front" [attr.aria-hidden]="flipped()">
-          <span class="word">{{ word.word }}</span>
-          <span class="hint">點一下翻面</span>
-        </div>
-
-        <div class="face back" [attr.aria-hidden]="!flipped()">
-          <p class="back-word">
-            {{ word.word }}
-            @if (word.reading ?? word.phonetic; as pronunciation) {
-              <span class="pronunciation">{{ pronunciation }}</span>
+    <!-- 用 @for 讓每張卡是新的元素：不然換張時會轉回正面，轉的時候看得到下一張的背面 -->
+    @for (shown of [index()]; track shown) {
+      <button
+        type="button"
+        class="card"
+        [class.flipped]="flipped()"
+        [attr.aria-label]="flipped() ? '翻回正面' : '翻到背面'"
+        (click)="flip()"
+      >
+        <div class="card-inner">
+          <div class="face front" [attr.aria-hidden]="flipped()">
+            @if (mode() === 'listen') {
+              <mat-icon class="listen-icon">hearing</mat-icon>
+              <span class="hint">聽聲音，想想是哪個字，再點一下翻面</span>
+            } @else {
+              <span class="word">{{ word.word }}</span>
+              <span class="hint">點一下翻面</span>
             }
-            @if (word.pitchAccent !== null) {
-              <span class="tag">[{{ word.pitchAccent }}]</span>
+          </div>
+
+          <div class="face back" [attr.aria-hidden]="!flipped()">
+            <p class="back-word">
+              {{ word.word }}
+              @if (word.reading ?? word.phonetic; as pronunciation) {
+                <span class="pronunciation">{{ pronunciation }}</span>
+              }
+              @if (word.pitchAccent !== null) {
+                <span class="tag">[{{ word.pitchAccent }}]</span>
+              }
+            </p>
+
+            @for (meaning of word.meanings; track meaning.id) {
+              <div class="meaning">
+                @if (partOfSpeech(word, meaning); as label) {
+                  <span class="part-of-speech">{{ label }}</span>
+                }
+                <span>{{ meaning.definition }}</span>
+                @if (meaning.translation) {
+                  <span class="translation">{{ meaning.translation }}</span>
+                }
+              </div>
+            } @empty {
+              <p class="muted">還沒有意思。</p>
             }
-          </p>
 
-          @for (meaning of word.meanings; track meaning.id) {
-            <div class="meaning">
-              @if (partOfSpeech(word, meaning); as label) {
-                <span class="part-of-speech">{{ label }}</span>
-              }
-              <span>{{ meaning.definition }}</span>
-              @if (meaning.translation) {
-                <span class="translation">{{ meaning.translation }}</span>
-              }
-            </div>
-          } @empty {
-            <p class="muted">還沒有意思。</p>
-          }
-
-          @if (exampleOf(word); as example) {
-            <p class="example">{{ example }}</p>
-          }
+            @if (exampleOf(word); as example) {
+              <p class="example">{{ example }}</p>
+            }
+          </div>
         </div>
+      </button>
+    }
+
+    @if (flipped()) {
+      <div class="ratings" role="group" aria-label="熟悉度">
+        @for (option of ratings; track option.value) {
+          <button
+            mat-stroked-button
+            type="button"
+            [class.selected]="card.review?.rating === option.value"
+            [attr.aria-pressed]="card.review?.rating === option.value"
+            [disabled]="saving()"
+            (click)="rate(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        }
       </div>
-    </button>
+      @if (card.review; as review) {
+        <p class="next-review">{{ review.intervalDays }} 天後再出現</p>
+      }
+    }
+    @if (errorMessage(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
 
     <div class="controls">
-      <button mat-button type="button" [disabled]="index() === 0" (click)="previous()">
+      <button mat-button type="button" [disabled]="index() === 0 || saving()" (click)="previous()">
         <mat-icon>chevron_left</mat-icon>
         上一張
       </button>
       <!-- 卡片本身是按鈕，裡面不能再放按鈕，所以喇叭放在下面這排 -->
-      <app-speak-button [text]="word.word" [language]="word.language" />
+      <app-speak-button
+        [text]="word.word"
+        [language]="word.language"
+        [label]="mode() === 'listen' ? '再聽一次' : undefined"
+      />
       @if (flipped()) {
         <button mat-button type="button" (click)="openWord(word.id)">查看單字</button>
       }
-      <button mat-flat-button type="button" (click)="next()">
-        {{ isLast() ? '完成' : '下一張' }}
+      <!-- 不評也可以跳過，不會留下紀錄 -->
+      <button mat-button type="button" [disabled]="saving()" (click)="next()">
+        {{ isLast() ? '完成' : card.review ? '下一張' : '跳過' }}
         @if (!isLast()) {
           <mat-icon iconPositionEnd>chevron_right</mat-icon>
         }
@@ -71,7 +110,14 @@
   }
 
   @case ('done') {
-    <p class="done">{{ cards().length }} 張都看完了。</p>
+    <p class="done">{{ wordCount() }} 張都看完了。</p>
+    @if (summary().length > 0) {
+      <p class="summary">
+        @for (item of summary(); track item.label) {
+          <span>{{ item.label }} {{ item.count }}</span>
+        }
+      </p>
+    }
     <div class="controls">
       <button mat-button type="button" (click)="backToSetup()">換張數</button>
       <button mat-flat-button type="button" (click)="start()">再抽一次</button>
@@ -103,6 +149,19 @@
         開始
       </button>
     </form>
+
+    @if (speech.supported) {
+      <mat-button-toggle-group
+        class="mode"
+        aria-label="練習方式"
+        [hideSingleSelectionIndicator]="true"
+        [value]="mode()"
+        (change)="mode.set($event.value)"
+      >
+        <mat-button-toggle value="read">看字</mat-button-toggle>
+        <mat-button-toggle value="listen">聽聲音</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
 
     <!-- 多選：勾了哪些就從哪些抽 -->
     <fieldset class="types">

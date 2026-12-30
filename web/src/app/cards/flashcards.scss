@@ -116,13 +116,69 @@
   border-left: 2px solid var(--mat-sys-outline-variant);
 }
 
+// ---- 熟悉度 ----
+
+.ratings {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+
+  button {
+    flex: 1;
+  }
+
+  .selected {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+}
+
+.next-review,
+.summary {
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+}
+
+.next-review {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.summary {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.listen-icon {
+  width: 64px;
+  height: 64px;
+  font-size: 64px;
+  color: var(--mat-sys-primary);
+}
+
 // ---- 按鈕 ----
+
+.mode {
+  margin: 16px 0;
+
+  // 字數不同，也要一樣寬
+  mat-button-toggle {
+    width: 96px;
+    text-align: center;
+  }
+}
 
 .controls {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-top: 24px;
+
+  app-speak-button {
+    --speak-button-size: 48px;
+    --speak-button-icon-size: 32px;
+  }
 }
 
 .setup {

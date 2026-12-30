@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from '../auth/auth';
+import { CardMode } from '../cards/card-reviews-api';
 import {
   AiFillRequest,
   AiFillResponse,
@@ -77,17 +78,21 @@ export class WordsApi {
   }
 
   /**
-   * 隨機抽字。不帶 count 時由後端決定（預設 5）。
+   * 抽字給單字卡：照 mode 的評分，到期的先抽。不帶 count、mode 時由後端決定（5、read）。
    * types 不傳或空陣列＝全部類型；多個類型送成 ?type=word&type=phrase（後端吃這種格式）
    */
   getRandomWords(
     language: Language,
     count?: number,
     types?: readonly WordType[],
+    mode?: CardMode,
   ): Observable<RandomWord[]> {
     let params = new HttpParams().set('language', language);
     if (count !== undefined) {
       params = params.set('count', count);
+    }
+    if (mode !== undefined) {
+      params = params.set('mode', mode);
     }
     for (const type of types ?? []) {
       params = params.append('type', type);

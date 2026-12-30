@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 
 import { environment } from '../../environments/environment';
 import { LanguageStore } from '../language';
+import { Speech } from '../shared/speech';
 import { RandomWord } from '../words/word.model';
 import { FlashcardsPage } from './flashcards';
 
@@ -67,7 +68,7 @@ describe('FlashcardsPage', () => {
     const fixture = TestBed.createComponent(FlashcardsPage);
     await fixture.whenStable();
     fixture.nativeElement.querySelector('form button[type="submit"]').click();
-    http.expectOne(`${randomUrl}?language=ja&count=5`).flush(cards);
+    http.expectOne(`${randomUrl}?language=ja&count=5&mode=read`).flush(cards);
     await fixture.whenStable();
     return fixture;
   }
@@ -122,7 +123,7 @@ describe('FlashcardsPage', () => {
     buttons()
       .find((button) => button.textContent?.includes('再抽一次'))!
       .click();
-    http.expectOne(`${randomUrl}?language=ja&count=5`).flush([makeCard(2, '雪')]);
+    http.expectOne(`${randomUrl}?language=ja&count=5&mode=read`).flush([makeCard(2, '雪')]);
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('.front').textContent).toContain('雪');
   });
@@ -156,7 +157,7 @@ describe('FlashcardsPage', () => {
         true,
       );
       submit(fixture).click();
-      http.expectOne(`${randomUrl}?language=ja&count=5`).flush([]);
+      http.expectOne(`${randomUrl}?language=ja&count=5&mode=read`).flush([]);
     });
 
     it('some checked: sends each checked type as its own type= (repeated key)', async () => {
@@ -165,7 +166,7 @@ describe('FlashcardsPage', () => {
       await toggle(fixture, '單字');
       submit(fixture).click();
       http
-        .expectOne(`${randomUrl}?language=ja&count=5&type=phrase&type=grammar`)
+        .expectOne(`${randomUrl}?language=ja&count=5&mode=read&type=phrase&type=grammar`)
         .flush([makeCard(1, '〜ている')]);
       await fixture.whenStable();
       expect(fixture.nativeElement.querySelector('.front').textContent).toContain('〜ている');
@@ -188,7 +189,7 @@ describe('FlashcardsPage', () => {
       await toggle(fixture, '單字');
       await toggle(fixture, '片語');
       submit(fixture).click();
-      http.expectOne(`${randomUrl}?language=ja&count=5&type=grammar`).flush([]);
+      http.expectOne(`${randomUrl}?language=ja&count=5&mode=read&type=grammar`).flush([]);
       await fixture.whenStable();
       expect(text(fixture)).toContain('選的類型沒有可以抽的單字');
       expect(text(fixture)).not.toContain('這個語言沒有可以抽的單字');
@@ -223,5 +224,117 @@ describe('FlashcardsPage', () => {
     expect(fixture.nativeElement.textContent).toContain('1 / 2');
 
     TestBed.inject(MatDialog).closeAll();
+  });
+
+  describe('rating', () => {
+    const click = async (fixture: Awaited<ReturnType<typeof startWith>>, label: string) => {
+      const button = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+        (b) => b.textContent?.includes(label),
+      )!;
+      button.click();
+      await fixture.whenStable();
+    };
+    const flip = async (fixture: Awaited<ReturnType<typeof startWith>>) => {
+      fixture.nativeElement.querySelector('button.card').click();
+      await fixture.whenStable();
+    };
+    const reviewed = (id: number, rating: string, intervalDays = 1) => ({
+      id,
+      mode: 'read',
+      rating,
+      intervalDays,
+      reviewedAt: '2026-12-30T00:00:00.000Z',
+    });
+    const createUrl = (wordId: number) => `${environment.apiUrl}/words/${wordId}/card-reviews`;
+
+    it('buttons only show on the back; rating saves, then moves on', async () => {
+      const fixture = await startWith([makeCard(1, '雨'), makeCard(2, '雪')]);
+      expect(fixture.nativeElement.querySelector('.ratings')).toBeNull();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
+
+      await flip(fixture);
+      await click(fixture, '模糊');
+      expect(text(fixture)).toContain('1 / 2');
+      const request = http.expectOne(createUrl(1));
+      expect(request.request.body).toEqual({ mode: 'read', rating: 'fuzzy' });
+      request.flush(reviewed(7, 'fuzzy'));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('2 / 2');
+    });
+
+    it('unknown: shows once more at the end of the round', async () => {
+      const fixture = await startWith([makeCard(1, '雨')]);
+      await flip(fixture);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
+      http.expectOne(createUrl(1)).flush(reviewed(7, 'unknown'));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('2 / 2・再看一次');
+
+      await flip(fixture);
+      await click(fixture, '不認得');
+      http.expectOne(createUrl(1)).flush(reviewed(8, 'unknown'));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('1 張都看完了');
+      expect(text(fixture)).toContain('不認得 1');
+    });
+
+    it('going back: changes the same review and removes the extra card', async () => {
+      const fixture = await startWith([makeCard(1, '雨'), makeCard(2, '雪')]);
+      await flip(fixture);
+      await click(fixture, '不認得');
+      http.expectOne(createUrl(1)).flush(reviewed(7, 'unknown'));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('2 / 3');
+
+      await click(fixture, '上一張');
+      await flip(fixture);
+      expect(text(fixture)).toContain('1 天後再出現');
+      await click(fixture, ' 認得');
+      const request = http.expectOne(`${environment.apiUrl}/card-reviews/7`);
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ rating: 'known' });
+      request.flush(reviewed(7, 'known', 2));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('2 / 2');
+    });
+
+    it('saving fails: stays on the card and can try again', async () => {
+      const fixture = await startWith([makeCard(1, '雨')]);
+      await flip(fixture);
+      await click(fixture, '模糊');
+      http.expectOne(createUrl(1)).flush(null, { status: 500, statusText: 'error' });
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('熟悉度沒有存成功');
+
+      await click(fixture, '模糊');
+      http.expectOne(createUrl(1)).flush(reviewed(7, 'fuzzy'));
+      await fixture.whenStable();
+      expect(text(fixture)).toContain('1 張都看完了');
+    });
+  });
+
+  it('listen mode: speaks each card and does not show the word before flipping', async () => {
+    // 測試環境沒有語音，當成有
+    const speech = Object.assign(TestBed.inject(Speech), { supported: true });
+    const speak = vi.spyOn(speech, 'speak').mockImplementation(() => undefined);
+    const fixture = TestBed.createComponent(FlashcardsPage);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelectorAll<HTMLButtonElement>('.mat-button-toggle-button')[1].click();
+    el.querySelector<HTMLButtonElement>('form button[type="submit"]')!.click();
+    http
+      .expectOne(`${randomUrl}?language=ja&count=5&mode=listen`)
+      .flush([makeCard(1, '雨'), makeCard(2, '雪')]);
+    await fixture.whenStable();
+
+    expect(speak).toHaveBeenLastCalledWith('雨', 'ja');
+    expect(el.querySelector('.front')!.textContent).not.toContain('雨');
+    expect(el.querySelector('app-speak-button button')!.getAttribute('aria-label')).toBe(
+      '再聽一次',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await fixture.whenStable();
+    expect(speak).toHaveBeenLastCalledWith('雪', 'ja');
   });
 });
